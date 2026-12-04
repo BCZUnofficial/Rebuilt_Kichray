@@ -1,0 +1,42 @@
+#include "constants.hlsli"
+float4 main(float4 raster:SV_Position):SV_Target
+{
+    const float4 result=0;
+    int2 pixel=ClampFull(int2(raster.xy));
+    float depth=scene_depth.Load(int3(pixel,0));
+    if(IsHud(depth))return result;
+    // Full-resolution capture uses this exact pixel and endpoint, including
+    // the sky through alpha-tested foliage. No class-rejecting reconstruction.
+    float2 volume=shafts.Load(int3(pixel,0));
+    float exposure=tonemap.Load(int3(0,0,0));
+    if(!isfinite(exposure)||exposure<=0)return result;
+    if(!all(isfinite(volume)))return result;
+    float sun_peak=max(sun_color_intensity.r,max(sun_color_intensity.g,sun_color_intensity.b));
+    if(!isfinite(sun_peak)||sun_peak<=0)return result;
+    // Opacity belongs to the sampled air path; geometric shadow
+    // visibility only affects scattering. Both integrals are stored in FP32.
+    float air_mass=clamp(volume.y,0,sun_color_intensity.w);
+    if(air_mass<=0)return result;
+    float lit_mass=clamp(volume.x,0,air_mass);
+    float lit_fraction=lit_mass/air_mass;
+
+    // The marcher has already filtered each shadow comparison in light space.
+    // Keep its linear visibility and this pixel's own foliage/sky endpoint.
+    // X-Ray 1.6 authors .2-.3 weather density separately from user strength.
+    // SoC has no such weather field. Use .3 as the reference optical depth;
+    // exposure can bring the source to display white, but cannot thicken air
+    // further. This preserves scene contrast even with bright exposure history.
+    const float reference_density=.3;
+    float optical_depth=reference_density*air_mass*saturate(sun_peak*exposure);
+    float opacity=optical_depth<.001?optical_depth*(1-.5*optical_depth):1-exp(-optical_depth);
+    float3 scattering=(sun_color_intensity.rgb/sun_peak)*opacity*lit_fraction;
+    // Premultiplied display-space scattering: scene*(1-opacity)+hue*opacity*litFraction.
+    // Keep scene high unchanged: feeding this bounded LDR result back through
+    // the original HDR bright-pass would amplify it a second time in Bloom.
+    // RGB-only OM writes preserve the scene's existing alpha channel.
+    // The destination is 8-bit. Distribute sub-code scattering over a fixed
+    // screen pattern; zero scattering stays zero, and the pattern has no clock.
+    float threshold=frac(52.9829189*frac(dot(float2(pixel),float2(.06711056,.00583715))));
+    scattering+=(threshold-.5)/255.0*saturate(scattering*65535.0);
+    return float4(scattering,opacity);
+}

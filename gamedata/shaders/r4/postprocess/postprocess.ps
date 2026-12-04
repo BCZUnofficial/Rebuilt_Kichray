@@ -1,0 +1,14 @@
+#include "common.hlsli"
+half4 PS(v2p I):SV_Target
+{
+    half3 t_0=s_base0.Sample(clamp_linear,I.tc0).xyz;
+    half3 t_1=s_base1.Sample(clamp_linear,I.tc1).xyz;
+    half3 image=(t_0+t_1)*.5;
+    half gray=dot(image,I.gray.xyz);
+    image=lerp(gray,image,I.gray.w);
+    half4 t_noise=s_noise.Sample(wrap_linear,I.tc2);
+    half3 noised=image*t_noise.xyz*2;
+    image=lerp(noised,image,I.color.w);
+    image=(image*I.color.xyz+c_brightness.xyz)*2;
+    return half4(image,1);
+}

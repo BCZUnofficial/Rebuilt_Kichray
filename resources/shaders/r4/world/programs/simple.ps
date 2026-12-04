@@ -1,0 +1,10 @@
+#include "native/world_prelude.hlsli"
+#if defined(NATIVE_ENV) || defined(NATIVE_LMAP)
+#include "native/surface_cube.hlsli"
+#endif
+#define main SourcePS
+#define main_ps_2_0 SourcePS
+#include "simple.ps"
+#undef main_ps_2_0
+#undef main
+#include "native/surface.ps"

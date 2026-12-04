@@ -1,0 +1,7 @@
+#ifdef NATIVE_DUMB
+float4 main():SV_Target{float4 o=SourcePS();
+#else
+float4 main(NATIVE_PIXEL_TYPE input):SV_Target{float4 o=SourcePS(input);
+#endif
+#include "native/alpha_direct.hlsli"
+return o;}

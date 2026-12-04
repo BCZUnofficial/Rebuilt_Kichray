@@ -1,0 +1,46 @@
+#include "hbao_full_common.hlsli"
+
+Texture2D<float> world_depth : register(t0);
+Texture2D<float4> world_normal : register(t1);
+Texture2D<float> raw_visibility : register(t2);
+
+float main(float4 screen : SV_Position) : SV_Target
+{
+    int2 pixel = int2(screen.xy);
+    float raw = world_depth.Load(int3(pixel,0));
+    if (raw >= 1.0) return 1.0;
+    float z = ViewDepth(raw);
+    float2 scale = EyePixelScale();
+    float2 ray = float2(pixel)*scale - float2(ao_raster.z,-ao_raster.w);
+    float3 n = world_normal.Load(int3(pixel,0)).xyz;
+    float n2 = dot(n,n);
+    n *= rsqrt(max(n2,1e-8));
+    float radius = ao_params.z;
+    float tolerance = min(0.12*radius, max(0.015*radius, 0.002*z));
+    float2 edge_scale = float2(0.5/tolerance,5.0/radius);
+    float ray_height = n2 > 1e-8 ? dot(float3(ray,1),n) : 1.0;
+    float2 tangent_step = n2 > 1e-8 ? scale*n.xy : 0.0;
+    float sum = 4.0*raw_visibility.Load(int3(pixel,0)), total = 4.0;
+
+    const int2 offsets[12] = {int2(-1,0),int2(1,0),int2(0,-1),int2(0,1),
+                              int2(-1,-1),int2(1,-1),int2(-1,1),int2(1,1),
+                              int2(-3,0),int2(3,0),int2(0,-3),int2(0,3)};
+    [unroll] for (int i=0; i<12; ++i)
+    {
+        int2 step_xy = offsets[i];
+        uint2 tap = uint2(pixel+step_xy);
+        float other = world_depth.Load(int3(pixel,0),step_xy);
+        float other_z = ViewDepth(other);
+        float dz = other_z-z;
+        float mismatch = abs(ray_height*dz + dot(float2(step_xy),tangent_step)*other_z);
+        float2 t = saturate(float2(mismatch,abs(dz))*edge_scale - float2(0.5,0.75));
+        float2 keep = 1.0 - t*t*(3.0-2.0*t);
+        float w = (i<4 ? 2.0 : (i<8 ? 1.0 : 0.65)) * keep.x*keep.y;
+        // Out-of-raster Load is well defined in D3D11. Mask its weight so
+        // the very-near clip value returned there cannot influence the image.
+        w = all(tap < uint2(ao_raster.xy)) && other < 1.0 ? w : 0.0;
+        sum += w * raw_visibility.Load(int3(pixel,0),step_xy);
+        total += w;
+    }
+    return sum/total;
+}

@@ -1,0 +1,73 @@
+#include "native/lighting_prelude.hlsli"
+#include "shadow.h"
+#ifdef NATIVE_SUN_HISTORY
+#include "native/sun_visibility_history.hlsli"
+#endif
+
+#if defined(NATIVE_SUN_FAR_CONTACT) || defined(NATIVE_SUN_FAR_PCF4)
+float SurfaceFarPcf(float4 tc)
+{
+    float2 uv = tc.xy / tc.w;
+    float depth = tc.z / tc.w;
+#ifdef NATIVE_SUN_FAR_CONTACT
+    const float radius = 0.35;
+#else
+    const float radius = 0.6;
+#endif
+    float step_uv = radius / float(SMAP_size);
+    float topLeft = native_s_smap.SampleCmpLevelZero(sampler_shadow_compare, uv + float2(-step_uv, -step_uv), depth);
+    float topRight = native_s_smap.SampleCmpLevelZero(sampler_shadow_compare, uv + float2(step_uv, -step_uv), depth);
+    float bottomLeft = native_s_smap.SampleCmpLevelZero(sampler_shadow_compare, uv + float2(-step_uv, step_uv), depth);
+    float bottomRight = native_s_smap.SampleCmpLevelZero(sampler_shadow_compare, uv + float2(step_uv, step_uv), depth);
+    float filtered = 0.25 * (topLeft + topRight + bottomLeft + bottomRight);
+#ifdef NATIVE_SUN_FAR_CONTACT
+    float centre = native_s_smap.SampleCmpLevelZero(sampler_shadow_compare, uv, depth);
+    // Opposite taps have little net slope across a thin dark caster.
+    // Restore its darker centre while keeping the filter on broad shadow edges.
+    float2 gradient = 0.5 * abs(float2((topLeft + bottomLeft) - (topRight + bottomRight),
+                                       (topLeft + topRight) - (bottomLeft + bottomRight)));
+    float ridge = saturate((filtered - centre) * 8.0) * (1.0 - smoothstep(0.04, 0.40, max(gradient.x, gradient.y)));
+    filtered = lerp(filtered, centre, ridge);
+#endif
+    return filtered;
+}
+// The Far source uses one centered sample. Restrict the alternate kernel to this entry.
+#define sample_hw_pcf(tc, shift) SurfaceFarPcf(tc)
+#endif
+
+#define main SourcePS
+#include "accum_sun_far.ps"
+#undef main
+
+struct CascadeOutput
+{
+    float4 light : SV_Target0;
+    float4 weight : SV_Target1;
+};
+
+#ifdef NATIVE_SUN_HISTORY
+[earlydepthstencil]
+#endif
+CascadeOutput main(NativeLightInterpolants i)
+{
+    float depth = native_scene_depth.Load(int3(int2(i.position.xy), 0));
+    if (native_bounds.x != 0) {
+        clip(depth - native_bounds.y);
+        clip(native_bounds.z - depth);
+    }
+    native_wet_surface_pixel = uint2(i.position.xy);
+    CascadeOutput result;
+    result.light = SourcePS(i.tc.xy, i.jitter);
+
+    // Use the same raster depth as the quad test. HUD depth ranges and
+    // G-buffer half precision must not expose old emissive values beyond Near.
+    float4 band = m_lmap[0]; // projected begin/end, view-space begin/end
+    float weight = 1.0;
+    if (depth < band.y) {
+        float t = saturate((depth - band.x) / (band.y - band.x));
+        float linear_t = t * band.z / lerp(band.w, band.z, t);
+        weight = linear_t * linear_t * (3.0 - 2.0 * linear_t);
+    }
+    result.weight = weight.xxxx;
+    return result;
+}

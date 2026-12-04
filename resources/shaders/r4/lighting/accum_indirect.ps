@@ -1,0 +1,33 @@
+#include "common.h"
+#include "lmodel.h"
+
+//////////////////////////////////////////////////////////////////////////////////////////
+// Pixel
+// Note: this is a half-sphere
+
+half4 main ( float4 tc : TEXCOORD0 ) : COLOR
+{
+    float4 _P = tex2Dproj(s_position, tc);
+    half4  _N = tex2Dproj(s_normal,   tc);
+
+    float3 L2P   = _P.xyz - Ldynamic_pos.xyz;
+    float  rsqr  = dot(L2P, L2P);
+    // Защита от деления на ноль (NaN) при совпадении позиции света и поверхности
+    half3  L2P_N = half3(L2P * rsqrt(max(rsqr, 1e-6)));
+
+    // Гладкое квадратичное затухание к границе радиуса (без резкого кольца на стенах)
+    half att_lin = saturate(1.0h - half(rsqr) * Ldynamic_pos.w);
+    half att     = att_lin * att_lin;
+
+    half light = saturate(dot(-L2P_N, _N.xyz));
+    half hemi  = saturate(dot(L2P_N, direction));
+
+    half3 result = Ldynamic_color.xyz * att * light * hemi;
+    half  peak   = max(result.r, max(result.g, result.b));
+    if (peak > 1.5h)
+    {
+        result *= (1.5h + (peak - 1.5h) / (1.0h + (peak - 1.5h) * 0.4h)) / peak;
+    }
+
+    return blendp(half4(result, 0), tc);
+}

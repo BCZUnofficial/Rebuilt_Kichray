@@ -1,0 +1,26 @@
+#include "common.h"
+#include "lmodel.h"
+
+half4 main ( float4 tc : TEXCOORD0 ) : COLOR
+{
+    float4 _P = tex2Dproj(s_position, tc);
+    half4  _N = tex2Dproj(s_normal,   tc);
+
+    half m = xmaterial;
+#ifndef USE_R2_STATIC_SUN
+    m = _P.w;
+#endif
+
+    float rsqr;
+    half4 light  = plight_local(m, _P.xyz, _N.xyz, Ldynamic_pos.xyz, Ldynamic_pos.w, rsqr);
+    half4 result = Ldynamic_color * light;
+
+    // Мягкий ограничитель пересвета вплотную к кострам и лампочкам
+    half peak = max(result.r, max(result.g, result.b));
+    if (peak > 1.6h)
+    {
+        result.rgb *= (1.6h + (peak - 1.6h) / (1.0h + (peak - 1.6h) * 0.45h)) / peak;
+    }
+
+    return blendp(result, tc);
+}

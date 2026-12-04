@@ -1,0 +1,20 @@
+Direct solar colour profile
+
+The normalized solar colours shipped with this renderer were calculated from
+ArHosekSkyModel v1.4a, copyright (c) 2012-2013 Lukas Hosek and Alexander Wilkie.
+See LICENSE-Hosek-Wilkie.txt for the original BSD 3-clause license.
+https://cgg.mff.cuni.cz/projects/SkylightModelling/
+
+Observer data used in the calculation: CIE (2019), Colour-matching functions
+of CIE 1931 standard colorimetric observer, International Commission on
+Illumination (CIE), Vienna, AT. DOI: 10.25039/CIE.DS.xvudnb9b
+https://doi.org/10.25039/CIE.DS.xvudnb9b
+The observer data is provided under Creative Commons Attribution-ShareAlike
+4.0 International: https://creativecommons.org/licenses/by-sa/4.0/
+
+For this profile the clear-sky model uses turbidity 3 and ground albedo 0.2.
+The direct component at the solar-disc centre is converted to XYZ from
+360 to 720 nm (the common valid wavelength range of the observer and the
+spectral model), transformed to linear sRGB, clipped to nonnegative values,
+normalized to its peak channel and interpolated by solar elevation. The
+original tabulation of observer functions is not included in the renderer.

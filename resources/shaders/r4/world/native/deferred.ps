@@ -1,0 +1,54 @@
+#undef main
+#define HUD_RAIN_GEOMETRY
+#include "r4/shared/hud_rain_beads.hlsli"
+// Only the deferred flat and bumped model inputs carry material UVs here.
+#define HUD_BEADS_p_flat 1
+#define HUD_BEADS_p_bumped 1
+#define HUD_BEADS_p_particle 0
+#define HUD_BEADS_vf 0
+#define HUD_BEADS_TYPE_(t) HUD_BEADS_##t
+#define HUD_BEADS_TYPE(t) HUD_BEADS_TYPE_(t)
+struct NativeDeferredResult
+{
+ float4 position : SV_Target0;
+ float4 normal : SV_Target1;
+ float4 albedo : SV_Target2;
+ float object_wetness : SV_Target3;
+ float ambient_visibility : SV_Target4;
+};
+NativeDeferredResult main(NATIVE_PIXEL_TYPE input)
+{
+#if !defined(NATIVE_STATIC_WETNESS) && HUD_BEADS_TYPE(NATIVE_PIXEL_TYPE)
+ // Take derivatives on the interpolated surface before alpha testing or parallax.
+ float2 bead_grid = input.tcdh.xy * 40.0;
+ float2 grid_dx = ddx(bead_grid), grid_dy = ddy(bead_grid);
+ float3 position_dx = ddx(input.position.xyz), position_dy = ddy(input.position.xyz);
+#endif
+ f_deffer source=SourcePS(input);
+#ifdef NATIVE_ALPHA_TEST
+ float a=source.position.w;float r=NATIVE_ALPHA_REFERENCE/255.0;
+ if (!(NATIVE_ALPHA_COMPARE(a,r))) discard;
+#endif
+ NativeDeferredResult result;
+ result.ambient_visibility=1.0; // This target is bound only during deferred HUD rendering.
+ result.position=source.position;result.normal=source.Ne;result.albedo=source.C;
+#ifdef NATIVE_STATIC_WETNESS
+ result.object_wetness=0.0;
+#else
+ result.object_wetness=native_wetness.x;
+#if HUD_BEADS_TYPE(NATIVE_PIXEL_TYPE)
+ [branch] if (input.hpos.z > 0.0 && input.hpos.z <= 0.020001)
+ {
+     // Attachments without their own object use the same retained water as the
+     // view owner. With no owner, the rain history still supplies the lifetime.
+     float film = native_wetness.x >= 1.0 ? native_wetness.x : native_wetness.y;
+     float2 layers = 0.0;
+     if (film != 1.0 && hud_rain_time.y != 0u)
+         layers = HudRainLayers(bead_grid, grid_dx, grid_dy, position_dx, position_dy,
+                                mul((float3x3)m_V, float3(0.0, -1.0, 0.0)), timers.x);
+     result.object_wetness = EncodeHudRain(film >= 1.0 ? layers * (film - 1.0) : layers, true);
+ }
+#endif
+#endif
+ return result;
+}

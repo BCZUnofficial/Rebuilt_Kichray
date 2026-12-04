@@ -1,0 +1,253 @@
+#include "constants.hlsli"
+#include "droplets.hlsli"
+#include "flow.hlsli"
+#include "shelter.hlsli"
+#include "puddles.hlsli"
+#include "ripples.hlsli"
+#include "r4/shared/hud_rain_beads.hlsli"
+
+float4 SplashFrame(int slice, float2 uv, uint level)
+{
+    // Independently wrapped spatial levels share one mipless POT atlas. Level0
+    // retains the original tiles; smaller levels occupy the unused right side.
+    uint size = 256u >> level;
+    float2 origin = level == 0u ? float2(0, 0) :
+        float2(1032.0, 1024.0 - float(2048u >> level) + 8.0 * float(level - 1u));
+    int2 tile = int2(slice & 3, slice >> 2);
+    float2 atlas_uv = (origin + float2(tile) * float(size + 2u) + 1.0 + frac(uv) * float(size)) / 2048.0;
+    return splash_atlas.SampleLevel(splash_linear, atlas_uv, 0);
+}
+
+float4 SplashSpatial(int slice, float2 uv, float lod)
+{
+    uint lower = uint(floor(lod));
+    return lerp(SplashFrame(slice, uv, lower),
+        SplashFrame(slice, uv, min(lower + 1u, 8u)), frac(lod));
+}
+
+float3 SplashEvent(float2 world_xz, float clock, float lod, uint layer)
+{
+    int event_id = int(floor(clock));
+    float phase = frac(clock);
+    float4 random = RainEventRandom(asuint(event_id) ^ (layer * 3812015801u));
+    float scale = lerp(0.85, 1.15, random.z);
+    // Offset and size are fixed for a complete event, never a sliding UV field.
+    float2 uv = world_xz * scale + random.xy;
+    float event_lod = clamp(lod + log2(scale), 0.0, 8.0);
+    float slice_coordinate = phase * 16.0 - 0.5;
+    int first = (int(floor(slice_coordinate)) + 16) & 15;
+    float4 sample_value = lerp(SplashSpatial(first, uv, event_lod),
+        SplashSpatial((first + 1) & 15, uv, event_lod), frac(slice_coordinate));
+    float3 water = (sample_value.wyz - 0.5) * 11.7;
+    water.y = 0.0;
+    return water;
+}
+
+float3 SplashNormal(float2 world_xz, float time, float lod)
+{
+    float clock = time * 1.5;
+    float weight = 0.5 - 0.5 * cos(6.28318530718 * frac(clock));
+    // The complementary layer is halfway through its event when this one
+    // reseeds at zero weight. Both value and fade slope are continuous.
+    return SplashEvent(world_xz, clock, lod, 0u) * weight +
+        SplashEvent(world_xz, clock + 0.5, lod, 1u) * (1.0 - weight);
+}
+
+// Animation coordinate seam: exposure still uses the original G-buffer P.
+float3 AnimatedWorldPosition(float3 position, float raw_depth, float4 screen)
+{
+    float3 animated = position;
+    if (projection.x > 0.0 && projection.y > 0.0 && projection.z >= 1.0 && projection.w < 0.0 &&
+        raw_depth > 0.020001 && raw_depth < 1.0)
+    {
+        // Undo the native half-texel raster translation: integer pixel, not pixel+.5.
+        float2 pixel = floor(screen.xy);
+        float2 ndc = float2(2.0 * pixel.x / dimensions.x - 1.0,
+            1.0 - 2.0 * pixel.y / dimensions.y);
+        float eye_z = projection.w / (raw_depth - projection.z);
+        float3 precise = float3(ndc * projection.xy * eye_z, eye_z);
+        if (all(isfinite(precise))) animated = precise;
+    }
+    return mul(eye_to_world, float4(animated, 1.0)).xyz;
+}
+
+float4 main(float4 screen : SV_Position) : SV_Target
+{
+    int2 pixel = int2(screen.xy);
+    float3 original_normal = scene_normal.Load(int3(pixel, 0)).xyz;
+    float4 unchanged = float4(original_normal, 0.0);
+    float3 position = scene_position.Load(int3(pixel, 0)).xyz;
+    float normal_length2 = dot(original_normal, original_normal);
+    float3 normal = original_normal * rsqrt(max(normal_length2, 1e-12));
+    float3 world_normal = mul((float3x3)eye_to_world, normal);
+    float raw_depth = scene_depth.Load(int3(pixel, 0));
+    float object_film = object_wetness.Load(int3(pixel, 0));
+    bool tracked_hud = object_film >= HudRainTag;
+    float2 hud_layers = DecodeHudRain(object_film);
+    float hud_water = max(hud_layers.x, hud_layers.y);
+    float2 hud_height_delta = float2(ddx(hud_layers.x), ddy(hud_layers.x));
+    float3 eye_dx = ddx(position), eye_dy = ddy(position);
+    if (tracked_hud) object_film = 1.0 + hud_water;
+    bool tracked_object = object_film >= 1.0 && object_film <= 2.0;
+    float3 world_position = AnimatedWorldPosition(position, raw_depth, screen);
+    float upward = world_normal.y;
+    // Evaluate derivatives before all pixel-dependent exits. Animation remains
+    // attached to precise world position, independently of the camera and bump.
+    float3 world_dx = ddx(world_position), world_dy = ddy(world_position);
+    float3 geometric = DropSurfaceNormal(world_normal, world_dx, world_dy);
+    float2 splash_dx = world_dx.xz, splash_dy = world_dy.xz;
+    float footprint2 = max(dot(splash_dx, splash_dx), dot(splash_dy, splash_dy));
+    float splash_lod = 8.0;
+    if (isfinite(footprint2))
+        splash_lod = clamp(0.5 * log2(max(1.0, min(footprint2, 1.0) * 65536.0)), 0.0, 8.0);
+    // First-person hands/weapons contain valid eye-space P and now receive rain.
+    if (!isfinite(raw_depth) || raw_depth <= 0.0 || raw_depth >= 1.0 ||
+        (weather.x <= 0.0 && weather.y <= 0.0 && dimensions.w <= 0.001 && !(tracked_object && object_film > 1.0)))
+        return unchanged;
+
+    if (!all(isfinite(position)) || !all(isfinite(original_normal)) || normal_length2 < 1e-12)
+        return unchanged;
+    float distance_to_eye = length(position);
+    if (position.z <= 0.0 || distance_to_eye >= limits.y)
+        return unchanged;
+
+    bool hud = raw_depth <= 0.020001;
+    if (hud)
+    {
+        if (hud_water <= 0.0) return unchanged;
+        if (tracked_hud) return HudBeadSurface(normal, eye_dx, eye_dy, hud_height_delta, hud_layers, 1.0);
+    }
+
+    // Offset the rain receiver towards the original surface exterior. Ripple
+    // animation must never move this query or feed back into roof visibility.
+    float3 receiver_offset = float3(world_normal.x, 0.0, world_normal.z) * dimensions.z;
+    float3 receiver_position = position + mul((float3x3)world_to_eye, receiver_offset);
+    float4 rain_position = mul(eye_to_rain, float4(receiver_position, 1.0));
+    RainShelterResult shelter;
+    shelter.direct = shelter.film = 0.0;
+    if (all(isfinite(rain_position)) && rain_position.w > 0.0)
+    {
+        float3 shadow = rain_position.xyz / rain_position.w;
+        float2 map_guard = RainShelterMapGuard();
+        if (all(shadow.xy >= map_guard) && all(shadow.xy <= 1.0 - map_guard) && shadow.z >= 0.0 && shadow.z <= 1.0)
+        {
+            // Moving objects carry their own film, even when under cover.
+            [branch] if (tracked_object || weather.x <= 0.0)
+                shelter.direct = RainDirectExposure(shadow);
+            else
+                shelter = RainSampleShelter(shadow, world_position.xz + receiver_offset.xz, geometric);
+        }
+    }
+    float fade = 1.0 - smoothstep(limits.x, limits.y, distance_to_eye);
+    // Roofs stop fresh drops. They cannot erase water carried in by an object.
+    float orientation = saturate(upward * 10.0 + 5.5);
+    float exposure = saturate(shelter.direct) * fade * fade * orientation;
+    float film_exposure = saturate(shelter.film) * fade * fade * orientation;
+    float3 albedo = scene_albedo.Load(int3(pixel, 0)).rgb;
+    // Retain material variation without making dark cloth/metal almost dry.
+    float material_wetness = lerp(0.65, 1.0, saturate(dot(albedo, float3(0.33, 0.33, 0.33))));
+    float wet = (tracked_object ? saturate(object_film - 1.0) * fade * fade :
+        film_exposure * saturate(weather.x)) * material_wetness;
+    if (hud) return HudBeadSurface(normal, eye_dx, eye_dy, hud_height_delta, hud_layers, wet);
+    uint classification = scene_stencil.Load(int3(pixel, 0)).g;
+    float puddle = 0.0;
+    float shore_distance = 0.0;
+    // Bit 0 marks a deferred receiver; bits 1,3,4 exclude models, grass and leaves.
+    [branch] if (dimensions.w > 0.001 && !tracked_object && raw_depth > 0.020001 && (classification & 27u) == 1u)
+    {
+        puddle = RainPuddle(world_position, geometric, saturate(shelter.direct), fade, sqrt(max(footprint2, 0.0)), shore_distance);
+        // The same packed coverage drives the clear water coat and optical
+        // thickness. Keep the vanishing shoreline shallow as a pool fills.
+        puddle *= 0.52 + 0.48 * smoothstep(0.0, 0.24, shore_distance);
+    }
+    if (!(wet > 0.0) && !(exposure * weather.y > 0.0) && !(puddle > 0.0))
+        return unchanged;
+
+    // Keep original normals on world skinned models, grass and foliage.
+    bool preserve_normal = (classification & 26u) != 0u;
+    bool terrain_animation = !preserve_normal && (classification & 4u) != 0u;
+    // A retained water film smooths upward terrain even after rainfall stops.
+    // Roof visibility and material wetness above still use the authored normal.
+    [branch] if (terrain_animation)
+    {
+        // Fade before the geometry helper's .12m hard fallback, avoiding a
+        // terrain-wide normal jump where grazing pixel footprints grow large.
+        float film_footprint2 = max(dot(world_dx, world_dx), dot(world_dy, world_dy));
+        float film_resolved = isfinite(film_footprint2) ?
+            1.0 - smoothstep(0.0064, 0.0144, film_footprint2) : 0.0;
+        float film = 0.35 * wet * smoothstep(0.2, 0.65, geometric.y) * film_resolved;
+        [branch] if (film > 0.0)
+        {
+            float3 film_normal = lerp(normal, mul((float3x3)world_to_eye, geometric), film);
+            float film_length2 = dot(film_normal, film_normal);
+            if (all(isfinite(film_normal)) && film_length2 > 1e-12)
+                normal = film_normal * rsqrt(film_length2);
+        }
+    }
+    float ripple_amount = preserve_normal ? 0.0 : exposure * saturate(weather.y);
+    if (ripple_amount > 0.0 && puddle < 1.0)
+    {
+        float3 ripple = float3(0, 0, 0);
+        [branch] if (upward > 0.0)
+            ripple = SplashNormal(world_position.xz, weather.z, splash_lod) * upward;
+        float3 flow = RainFlowGradient(world_position, weather.z,
+            (classification >> 5u) & 7u, world_dx, world_dy);
+        flow -= geometric * dot(flow, geometric);
+        ripple += flow * sqrt(saturate(1.0 - geometric.y * geometric.y));
+        // The existing splash atlas describes impacts on solid ground.
+        // Fade the solid-ground splash as the free water surface covers it.
+        ripple *= ripple_amount * (1.0 - puddle);
+        float3 patched = normal + mul((float3x3)world_to_eye, ripple);
+        float vertical = 1.0 - smoothstep(0.2, 0.65, abs(geometric.y));
+        float drop_fade = 1.0 - smoothstep(25.0, 30.0, distance_to_eye);
+        float drop_factor = exposure * smoothstep(0.0, 0.08, weather.y) * vertical * drop_fade * RainDropAxisFade(geometric);
+        [branch] if (drop_factor > 0.0)
+        {
+            // One chart only: never superimpose two independently placed heads.
+            bool x_plane = abs(geometric.x) >= abs(geometric.z);
+            float2 wall_position = x_plane ? world_position.zy : world_position.xy;
+            float2 wall_dx = x_plane ? world_dx.zy : world_dx.xy;
+            float2 wall_dy = x_plane ? world_dy.zy : world_dy.xy;
+            DropResult drop = GetDropResult(wall_position, wall_dx, wall_dy,
+                weather.z, x_plane ? wind.y : wind.x);
+            float mask = saturate(drop.coverage) * drop_factor;
+            [branch] if (mask > 0.0)
+            {
+                float3 drops = x_plane ? float3(0.0, drop.normal.y, drop.normal.x) :
+                    float3(drop.normal.x, drop.normal.y, 0.0);
+                // A local water head smooths underlying roughness/flow, then
+                // supplies its own convex surface. No color/gloss is added.
+                float3 smooth_eye = mul((float3x3)world_to_eye, geometric);
+                patched = lerp(patched, smooth_eye, 0.85 * mask) +
+                    mul((float3x3)world_to_eye, drops * drop_factor);
+            }
+        }
+        float patched_length2 = dot(patched, patched);
+        if (all(isfinite(patched)) && patched_length2 > 1e-12)
+            normal = patched * rsqrt(patched_length2);
+    }
+    [branch] if (puddle > 0.0)
+    {
+        float3 up_eye = mul((float3x3)world_to_eye, float3(0, 1, 0));
+        float from_above = smoothstep(0.36, 0.88, -dot(position, up_eye) / distance_to_eye);
+        // Close to the vertical, separate the smooth free surface from the
+        // bump map of the asphalt beneath it. Keep the low-angle response.
+        float3 water_normal = lerp(normal, up_eye, (0.78 + 0.18 * from_above) * puddle);
+        [branch] if (ripple_amount > 0.0 && shore_distance > 0.0)
+        {
+            float2 tilt = PuddleRainSlope(world_position.xz, weather.z, sqrt(footprint2), weather.y);
+            float bank = smoothstep(0.0, 0.12, shore_distance);
+            water_normal += mul((float3x3)world_to_eye, float3(tilt.x, 0, tilt.y))
+                          * (puddle * exposure * bank * lerp(0.55, 1.35, from_above));
+            float2 rings = PuddleRipples(world_position.xz, splash_dx, splash_dy, weather.z, weather.y, shore_distance);
+            water_normal += mul((float3x3)world_to_eye, float3(rings.x, 0, rings.y))
+                          * (puddle * exposure * (1.0 + 0.55 * from_above));
+        }
+        water_normal = normalize(water_normal);
+        // Private patch target: sign tags standing water, normal length carries
+        // its coverage, and alpha magnitude still carries the ordinary foil of water.
+        return float4(water_normal * (1.0 + puddle), -1.0 - wet);
+    }
+    // Class is read directly from stencil by Apply; retain full FP16 wet precision.
+    return float4(preserve_normal ? original_normal : normal, wet);
+}

@@ -1,0 +1,13 @@
+<!-- Included by ui_st_mm.xml; keep IDs unique in the language table. -->
+<string id="renderer_r4"><text>Динамическое освещение (DX11)</text></string>
+<string id="ui_mm_local_shadow_quality"><text>Локальные тени</text></string>
+<string id="ui_mm_solar_shadow_quality"><text>Тени солнца</text></string>
+<string id="ui_mm_soft_shadows"><text>Мягкие тени</text></string>
+<string id="ui_mm_sun_shafts"><text>Солнечные лучи</text></string>
+<string id="ui_mm_sun_shafts_intensity"><text>Сила лучей</text></string>
+<string id="ui_mm_wet_surfaces"><text>Дождь и намокание</text></string>
+<string id="ui_mm_grass_distance"><text>Дальность травы</text></string>
+<string id="ui_mm_water_reflections"><text>Отражения на воде</text></string>
+<string id="ui_mm_hbao"><text>Затенение (HBAO)</text></string>
+<string id="ui_mm_hbao_intensity"><text>Сила затенения</text></string>
+<string id="ui_mm_hbao_radius"><text>Радиус затенения</text></string>

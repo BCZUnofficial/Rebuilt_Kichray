@@ -1,0 +1,27 @@
+#include "common.hlsli"
+
+float4 EffectPS(EffectOut v) : SV_Target0
+{
+    float4 texel = base_texture.Sample(surface0, v.uv);
+    uint mode = (uint)material.x;
+    float4 color = texel * v.c;
+    if (mode == 6) color = float4(lerp(texel.rgb, v.c.rgb, v.c.a), texel.a * v.c.a);
+    if (mode == 7 || mode == 8) color = float4(2.0 * texel.rgb * v.c.rgb, texel.a);
+    if (mode == 9) color = float4(4.0 * texel.rgb * v.c.rgb, texel.a);
+
+    // Мягкая компрессия пиков вместо жёсткого saturate(), чтобы яркие вспышки не выцветали в белый
+    float peak = max(color.r, max(color.g, color.b));
+    if (peak > 1.0)
+    {
+        color.rgb *= (1.0 - exp(-peak * 1.35)) / peak;
+    }
+    color.a = saturate(color.a);
+
+    if (material.z != 0 && color.a <= material.y) discard;
+    if (material.w != 0)
+    {
+        float fog = saturate((fog_parameters.y - v.eye_z) / (fog_parameters.y - fog_parameters.x));
+        color.rgb = lerp(fog_color.rgb, color.rgb, fog);
+    }
+    return color;
+}

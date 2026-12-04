@@ -1,0 +1,64 @@
+#include "common.hlsli"
+
+#ifdef FP16_FILTER
+half lum_sample(half2 tc)
+{
+    return dot(tex2D(s_image, tc), 1.0h / 4.0h);
+}
+#else
+half lum_sample(half2 tc)
+{
+    half  phalf = 0.5h / 8.h;
+    half4 res;
+    res.x = dot(tex2D(s_image, tc + half2(-phalf, -phalf)), 1.0h / 4.0h);
+    res.y = dot(tex2D(s_image, tc + half2(+phalf, -phalf)), 1.0h / 4.0h);
+    res.z = dot(tex2D(s_image, tc + half2(-phalf, +phalf)), 1.0h / 4.0h);
+    res.w = dot(tex2D(s_image, tc + half2(+phalf, +phalf)), 1.0h / 4.0h);
+    return dot(res, 1.0h / 4.0h);
+}
+#endif
+
+half4 PS ( v2p I ) : SV_Target
+{
+    half4 accum0;
+    accum0.x = lum_sample(I.tc0);
+    accum0.y = lum_sample(I.tc1);
+    accum0.z = lum_sample(I.tc2);
+    accum0.w = lum_sample(I.tc3);
+
+    half4 accum1;
+    accum1.x = lum_sample(I.tc4);
+    accum1.y = lum_sample(I.tc5);
+    accum1.z = lum_sample(I.tc6);
+    accum1.w = lum_sample(I.tc7);
+
+    half4 accum2;
+    accum2.x = lum_sample(I.tc0.wz);
+    accum2.y = lum_sample(I.tc1.wz);
+    accum2.z = lum_sample(I.tc2.wz);
+    accum2.w = lum_sample(I.tc3.wz);
+
+    half4 accum3;
+    accum3.x = lum_sample(I.tc4.wz);
+    accum3.y = lum_sample(I.tc5.wz);
+    accum3.z = lum_sample(I.tc6.wz);
+    accum3.w = lum_sample(I.tc7.wz);
+
+    half4 final;
+    final.x = dot(accum0, 1.0h / 4.0h);
+    final.y = dot(accum1, 1.0h / 4.0h);
+    final.z = dot(accum2, 1.0h / 4.0h);
+    final.w = dot(accum3, 1.0h / 4.0h);
+    half result = max(dot(final, 1.0h / 4.0h), 0.001h);
+
+    float scale      = MiddleGray.x / (result * MiddleGray.y + MiddleGray.z);
+    float scale_prev = tex2D(s_tonemap, I.tc0).x;
+    if (!isfinite(scale_prev) || scale_prev <= 0.0) scale_prev = scale;
+
+    float rvalue = lerp(scale_prev, scale, saturate(MiddleGray.w));
+
+    // Исправлен баг GSC: присваиваем результат clamp обратно в rvalue и ограничиваем верхний потолок 1.35
+    rvalue = clamp(rvalue, 0.25f, 1.35f);
+
+    return rvalue;
+}

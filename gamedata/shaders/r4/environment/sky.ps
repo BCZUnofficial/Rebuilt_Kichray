@@ -1,0 +1,15 @@
+#include "common.hlsli"
+#ifdef R4_DAWN_SKY
+#include "hosek_wilkie.hlsli"
+#endif
+SkyTargets SkyPS(SkyOut v) {
+    float3 a=sky0.Sample(surface0,v.uv0).rgb;
+    float3 b=sky1.Sample(surface1,v.uv1).rgb;
+    float3 authored=lerp(a,b,v.c.a);
+#ifdef R4_DAWN_SKY
+    authored=DawnSkyColor(authored,v.dome_position);
+#endif
+    float3 sky=v.c.rgb*authored;
+    SkyTargets o; o.low=sky.xyzz; o.high=o.low/8.0;
+    return o;
+}

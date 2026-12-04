@@ -1,0 +1,35 @@
+#include "rain_light.hlsli"
+
+float4 RainStreakPS(RainStreakOut v) : SV_Target
+{
+    float4 drop = base_texture.Sample(surface0, v.uv);
+    float coverage = drop.a * v.color.a;
+    if (material.z != 0.0 && coverage <= material.y) discard;
+
+    // Легкая разбивка однородной сетки дождя по мировым координатам
+    coverage *= 0.82 + 0.18 * sin(v.world.y * 12.0 + v.world.x * 7.0);
+
+    float3 eye_ray = v.world - rain_eye.xyz;
+    float3 view = eye_ray * rsqrt(max(1e-8, dot(eye_ray, eye_ray)));
+    float forward = saturate(dot(view, rain_sun_direction.xyz));
+    float3 sky = v.color.rgb * (0.36 + 1.45 * rain_sky.rgb)
+               + rain_sun_color.rgb * (0.07 + 0.38 * forward * forward * forward);
+
+    // Ночная десатурация (в темноте дождь становится нейтральным серо-голубым)
+    float sky_luma = dot(sky, float3(0.2126, 0.7152, 0.0722));
+    sky = lerp(sky_luma.xxx, sky, saturate(sky_luma * 2.5));
+
+    float3 torch = RainTorchLight(v.world);
+    float energy = saturate(max(torch.r, max(torch.g, torch.b)));
+    float peak_u = 0.48 + 0.22 * dot(view, rain_torch_direction_cos.xyz);
+    float glint = 1.0 - smoothstep(0.00, 0.34, abs(v.uv.x - peak_u));
+    float3 color = drop.rgb * (sky + torch * (0.55 + 1.25 * glint));
+    coverage *= 1.0 + energy * (0.7 + 1.5 * glint);
+
+    if (material.w != 0.0)
+    {
+        float fog = saturate((fog_parameters.y - rcp(v.p.w)) / (fog_parameters.y - fog_parameters.x));
+        color = lerp(fog_color.rgb, color, fog);
+    }
+    return saturate(float4(color, coverage));
+}

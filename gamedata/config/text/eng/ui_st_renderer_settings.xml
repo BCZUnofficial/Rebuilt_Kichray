@@ -1,0 +1,13 @@
+<!-- Included by ui_st_mm.xml; keep IDs unique in the language table. -->
+<string id="renderer_r4"><text>Full dynamic lighting (DX11)</text></string>
+<string id="ui_mm_local_shadow_quality"><text>Local shadows</text></string>
+<string id="ui_mm_solar_shadow_quality"><text>Sun shadows</text></string>
+<string id="ui_mm_soft_shadows"><text>Soft shadows</text></string>
+<string id="ui_mm_sun_shafts"><text>Sun shafts</text></string>
+<string id="ui_mm_sun_shafts_intensity"><text>Ray intensity</text></string>
+<string id="ui_mm_wet_surfaces"><text>Rain and wet surfaces</text></string>
+<string id="ui_mm_grass_distance"><text>Grass draw distance</text></string>
+<string id="ui_mm_water_reflections"><text>Water reflections</text></string>
+<string id="ui_mm_hbao"><text>Ambient occlusion (HBAO)</text></string>
+<string id="ui_mm_hbao_intensity"><text>Occlusion intensity</text></string>
+<string id="ui_mm_hbao_radius"><text>Occlusion radius</text></string>

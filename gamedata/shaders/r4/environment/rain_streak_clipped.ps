@@ -1,0 +1,11 @@
+#define RainStreakPS ShadeRainStreak
+#include "rain_streak.ps"
+#undef RainStreakPS
+#include "rain_particle_visibility.hlsli"
+
+float4 RainStreakPS(RainStreakOut input) : SV_Target
+{
+    float4 color=ShadeRainStreak(input);
+    if(RainParticleCovered(input.world,false))discard;
+    return color;
+}

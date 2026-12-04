@@ -1,0 +1,1986 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Module">
+      <UniqueIdentifier>{56D5E0A4-9FA3-59FD-AF59-7F35112E2692}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Device">
+      <UniqueIdentifier>{F65848F0-0349-560B-9E9A-E3738A0A3052}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources">
+      <UniqueIdentifier>{5FF72C21-ECEE-520D-B8DF-E5AA257A7CE9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI and environment">
+      <UniqueIdentifier>{E7759AB1-37DD-5586-9E90-7D8F114F32B8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Lighting">
+      <UniqueIdentifier>{17DF905D-2DF8-52F8-994B-7DD7E6895307}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="World">
+      <UniqueIdentifier>{08E6E543-1240-5CBA-8DF1-2916EF8BAB76}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Shaders">
+      <UniqueIdentifier>{7C3C379E-467B-4C11-9294-693B822D1C30}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\NativeCPUAllocation.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeModelData.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeModelDrawSource.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeModelPool.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeModelReader.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneEngineHost.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneHom.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeScenePortal.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeScenePortalFrame.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeScenePortalLoad.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneROS.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneRaster.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneRasterCore.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeVisual.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldGeometryDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldGlobalsDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLevel.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldMaterial.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldMaterialLibrary.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldMaterialScripts.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldResourcesDX11.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldTextureBridgeDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneLights.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldDrawContextDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLodDrawDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldMaterialSet.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldScene.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldSkinStreamDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldVertexStreamDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLodDrawBridge.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeLightingPackets.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSceneLightVisibility.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeShadowVisibility.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSpotPlan.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSunPlan.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldCombineDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldCombinePass.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLightPasses.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldRainDX11.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldSunShaftsDX11.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLightingDX11.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldQueriesDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailCache.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailFar.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailDecompress.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailManager.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailModel.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDetailRenderDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldDetailsDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldDetailsPass.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldPortalDrawDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldSurfacePasses.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldWallmarkDrawDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWallmarks.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldWallmarksPass.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldSpritesDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldEffectMaterials.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldFrame.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeParticleDef.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeParticleEffect.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeParticleGroup.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeParticleLibrary.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldParticleDrawDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldPostProcessDX11.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldPostProcessPass.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldPostProcessSource.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldEffects.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldParticles.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeLightingIndirect.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeWorldLightingConsumers.cpp">
+      <Filter>Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSavePreviewDX11.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeTextureSourcePlan.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDDSQueue.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSourceBCCodec.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeTextureSourceNormalizeDX11.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\SourceBC\BC.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeSourceTextureJPEG.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\EnvironmentEffectsRenderNative.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\EnvironmentRenderNative.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\FontRenderNative.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\LoadingRenderNative.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeDeviceDX11.cpp">
+      <Filter>Device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeEnvironmentGPU.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeMenuRenderDX11.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeOutputGammaDX11.cpp">
+      <Filter>Device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeRenderConsole.cpp">
+      <Filter>Device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeRenderDeviceBackend.cpp">
+      <Filter>Device</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeRenderInterface.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeRenderResourcesDX11.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeScreenshotDX11.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\UIRenderNative.cpp">
+      <Filter>UI and environment</Filter>
+    </ClCompile>
+    <ClCompile Include="..\xrRender\xrStripify.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\xrRender\NvTriStrip.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\xrRender\NvTriStripObjects.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="..\xrRender\VertexCache.cpp">
+      <Filter>World</Filter>
+    </ClCompile>
+    <ClCompile Include="xrRender_R4.cpp">
+      <Filter>Module</Filter>
+    </ClCompile>
+    <ClInclude Include="..\NativeCPUAllocation.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeModelData.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeModelDrawSource.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeModelPool.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneEngineHost.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneGraph.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneOrder.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneROS.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneRaster.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneSchedule.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneTraversal.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneVisibility.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeVisual.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldConstantMetadataDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldGeometryDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldGlobalsDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldLevel.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldMaterial.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldMaterialLibrary.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldMaterialScripts.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldResourcesDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSamplerMetadataDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldShaderSourcesDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldShaderTextDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSourcePrograms.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneLights.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneLod.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldDrawContextDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldLodDrawDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldMaterialSet.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldScene.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSkinStreamDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldVertexStreamDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingFrame.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingPackets.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingShaderTextDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingTablesDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingVolumeDataDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLocalLightSchedule.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeOcclusionPool.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSceneLightVisibility.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeShadowAtlas.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeShadowStaticPlan.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeShadowVisibility.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSpotPlan.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSunPass.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSunPlan.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldCombineDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldCombinePass.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldCombineShadersDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldCombineSource.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldLightPasses.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSunShaftsMath.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSunShaftsDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldRainDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeRainMath.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLensDrops.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLensDropTiles.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldLightingDX11.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightGpuMetrics.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldQueriesDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailDrawSource.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailManager.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailModel.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailLod.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailPacking.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailRenderDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDetailShaderTextDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldDetailsDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldDetailsPass.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldPortalDrawDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSurfacePasses.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSurfaceShaderDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldWallmarkDrawDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWallmarkMaterial.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWallmarks.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldWallmarksPass.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeGlow.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldSpritesDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldEffectMaterials.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldFrame.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeParticleDef.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeParticleEffect.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeParticleGroup.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeParticleLibrary.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeParticleServices.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldParticleDrawDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldParticleShaderDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldPostProcessDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldPostProcessPass.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldPostProcessSource.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldEffects.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldParticles.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeLightingIndirect.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldLightingConsumers.h">
+      <Filter>Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSavePreviewDX11.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeTextureSourcePlan.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDDSQueue.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSourceBCCodec.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeTextureSourceNormalizeDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\SourceBC\BC.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\SourceBC\DirectXTexP.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeSourceTextureJPEG.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeWorldWaterShaderDX11.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\EnvironmentEffectsRenderNative.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\EnvironmentRenderNative.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\FontRenderNative.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\LoadingRenderNative.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeDeviceDX11.h">
+      <Filter>Device</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeEnvironmentGPU.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeEnvironmentSupport.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeMenuRenderDX11.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeRenderResourcesDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeResourceDataDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeScreenshotDX11.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\UIRenderNative.h">
+      <Filter>UI and environment</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeRenderStartup.h">
+      <Filter>World</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeRenderModule.h">
+      <Filter>Module</Filter>
+    </ClInclude>
+    <None Include="xrRender_R4.def">
+      <Filter>Module</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\NativeShaderCompilerDX11.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClCompile Include="..\NativeShaderCacheDX11.cpp">
+      <Filter>Resources</Filter>
+    </ClCompile>
+    <ClInclude Include="..\NativeShaderCacheDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <ClInclude Include="..\NativeShaderCompilerDX11.h">
+      <Filter>Resources</Filter>
+    </ClInclude>
+    <None Include="..\..\gamedata\shaders\r4\combine\bloom_filter.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\bloom_filter_f.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\bloom_luminance_1.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\bloom_luminance_2.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\bloom_luminance_3.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\combine_1.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\combine_2_aa.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\combine_2_naa.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\common.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\combine\screen.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\clouds.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\clouds.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\common.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\effect.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\effect.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\sky.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\environment\sky.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_base.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_indirect.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_mask.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_omni_normal.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_omni_transluent.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_omni_unshadowed.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_spot_fullsize.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_spot_normal.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_spot_unshadowed.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_sun.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_sun_far.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_sun_mask.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_sun_near.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\accum_volume.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\common.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\copy.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\copy_p.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\dumb.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\dumb.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\lmodel.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\clear.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\light.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\lighting_prelude.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\resources.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\screen.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\native\volume.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_indirect.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_omni_normal.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_omni_transluent.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_omni_unshadowed.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_spot_fullsize.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_spot_normal.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_spot_unshadowed.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_sun_far.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_sun_mask.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\accum_sun_near.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\copy.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\copy_p.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\programs\dumb.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\shadow.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\lighting\shared\common.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\menu\common.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\menu\menu.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\menu\menu.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\postprocess\common.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\postprocess\postprocess.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\postprocess\postprocess.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\shared\native_constants.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\ui\common.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\ui\ui.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\ui\ui.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\ui\ui_color.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\accum_emissive.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\accum_emissivel.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\base_lplanes.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\common.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_aref_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_aref_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_base_lmh_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_detail_s_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_detail_w_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_impl_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_model_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_particle.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_particle.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\deffer_tree_s_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\dumb.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\dumb.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\lmapE.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\lmapE.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\lod.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\lod.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_def_lplanes.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_def_lq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_def_lq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_distort.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_distort2t.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_distort4ghost.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_distort4glass.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_distort_inv.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_env_lq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\model_env_lq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\alpha_compare.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\alpha_direct.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\alpha_surface.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\copy.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\copy.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\deferred.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\detail.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\detail.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\detail_prelude.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\input_values.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\particle.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\particle_prelude.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\screen.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\screen.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\screen.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\shadow.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\surface.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\surface_cube.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\textures.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\water.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\water_cube.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\water_prelude.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\world.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\native\world_prelude.hlsli">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle-clip.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle2t.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_alphaonly.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_distort.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_s-aadd.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_s-add.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_s-blend.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\particle_s-mul.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\portal.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\accum_emissive.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\accum_emissivel.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\base_lplanes.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_aref_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_aref_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_base_lmh_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_detail_s_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_detail_w_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_bump-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_bump.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_bump_d-hq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_bump_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_flat.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_flat_d.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_impl_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_model_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_particle.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_particle.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_bump-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_bump.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_bump_d-hq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_bump_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_flat.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\deffer_tree_s_flat_d.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\dumb.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\dumb.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\lmapE.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\lmapE.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\lod.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\lod.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_def_lplanes.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_def_lq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_def_lq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_distort.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_distort2t.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_distort4ghost.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_distort4glass.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_distort_inv.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_env_lq.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\model_env_lq.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle-clip.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle2t.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_alphaonly.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_distort.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_s-aadd.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_s-add.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_s-blend.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\particle_s-mul.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\portal.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_base.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_base.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_base_aref.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_base_aref.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_model.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_model_aref.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_tree.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\shadow_direct_tree_s.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\simple.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\simple_color.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\vert.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\vert.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\water.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\water.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\waterd.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\waterd.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\programs\wmark.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_base.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_base.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_base_aref.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_base_aref.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_model.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_model_aref.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_tree.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shadow_direct_tree_s.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shared\common.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shared\waterconfig.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shared\watermove.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\shared\wmark.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\simple.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\simple_color.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\skin.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\sload.h">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\vert.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\vert.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\water.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\water.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\waterd.ps">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\waterd.vs">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="..\..\gamedata\shaders\r4\world\wmark.vs">
+      <Filter>Shaders</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+    <None Include="@(_NativeR4ShaderFiles)" />
+  </ItemGroup>
+</Project>

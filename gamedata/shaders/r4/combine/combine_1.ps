@@ -1,0 +1,125 @@
+#include "common.hlsli"
+#include "r4/shared/water_scene_radiance.hlsli"
+#ifndef NATIVE_SSR_CAPTURE
+#include "puddle_water.hlsli"
+#endif
+
+Texture2D<float> ambient_visibility : register(t12);
+
+struct _out {
+    half4 low  : SV_Target0;
+    half4 high : SV_Target1;
+};
+
+#ifdef NATIVE_SSR_CAPTURE
+float4 PS(v2p I) : SV_Target
+#else
+_out PS ( v2p I )
+#endif
+{
+#ifdef NATIVE_SSR_CAPTURE
+    uint sourceWidth, sourceHeight;
+    s_position.GetDimensions(sourceWidth, sourceHeight);
+    I.tc0.xy = I.hpos.xy * (raster.xy * 0.5);
+    int2 pixel = int2(I.tc0.xy * float2(sourceWidth, sourceHeight));
+    float raw = s_distort.Load(int3(pixel,0)).x;
+    if (!(raw > 0.020001 && raw < 1.0)) return 0.0;
+    I.tc0.xy = (float2(pixel) + 0.5) / float2(sourceWidth, sourceHeight);
+#else
+    int2 pixel = int2(I.hpos.xy);
+#endif
+    float4 P = tex2D (s_position,      I.tc0);
+    half4  N = tex2D (s_normal,        I.tc0);
+    half4  D = tex2D (s_diffuse,       I.tc0);
+    half4  L = tex2D (s_accumulator,   I.tc0);
+
+#ifdef USE_SUPER_SPECULAR
+    {
+        half ds = dot (D.rgb, 1.h/3.h);
+        D.w = max (D.w, ds*ds/8.h);
+    }
+#endif
+
+#ifdef FORCE_GLOSS
+    D.w = FORCE_GLOSS;
+#endif
+
+#ifdef USE_GAMMA_22
+    D.rgb = (D.rgb*D.rgb);
+#endif
+
+    half mtl = P.w;
+#ifdef USE_R2_STATIC_SUN
+    half sun_occ = P.w*2;
+    mtl = xmaterial;
+    L += Ldynamic_color * sun_occ * plight_infinity (mtl, P.xyz, N.xyz, Ldynamic_dir);
+#endif
+
+    half3 hdiffuse, hspecular;
+    hmodel (hdiffuse, hspecular, mtl, N.w, D.w, P.xyz, N.xyz);
+    [branch] if (L_material.y > 0.0)
+        hdiffuse *= ambient_visibility.Load(int3(pixel, 0));
+
+    half4 light = half4 (L.rgb + hdiffuse, L.w);
+    half4 C     = D * light;
+    half3 spec  = C.www + hspecular;
+#ifdef USE_SUPER_SPECULAR
+    spec = (C.rgb*.5h + .5h)*C.w + hspecular;
+#endif
+    half3 color = C.rgb + spec;
+
+#ifdef NATIVE_SSR_CAPTURE
+    // Raw lit radiance. Fog and the highlight shoulder are applied after a
+    // successful trace, once in the optical/exposure space of each receiver.
+#ifdef DBG_TMAPPING
+    color = D.xyz;
+#endif
+#ifdef USE_SUPER_SPECULAR
+    color = spec - hspecular;
+#endif
+    return float4(color, P.z);
+#else
+    [branch] if (L_material.z > 0.0)
+    {
+        float4 layer = puddle_layer.Load(int3(int2(I.hpos.xy), 0));
+        if (layer.a < 0.0)
+        {
+            float layer_len = length(layer.xyz);
+            float3 water_n = layer_len > 1e-4 ? (layer.xyz / layer_len) : N.xyz;
+            // Запас +0.012 защищает от 8-битного округления длины нормали при повороте камеры
+            float puddle_cov = saturate((layer_len - 0.988) * 1.05);
+            color = PuddleWater(color, D.rgb, light.rgb, int2(I.hpos.xy), P.xyz, water_n, puddle_cov);
+        }
+    }
+
+    float3 pos      = P.xyz;
+    float  distance = length (pos);
+    float  fog      = WaterSceneFog(distance, fog_params);
+           color    = lerp (color, fog_color, fog);
+    half   skyblend = saturate (fog*fog);
+
+#ifdef DBG_TMAPPING
+    color = D.xyz;
+#endif
+
+#ifdef USE_VTF
+    half tm_scale = I.tc0.w;
+#else
+    half tm_scale = tex2D (s_tonemap, I.tc0).x;
+#endif
+
+#ifdef USE_SUPER_SPECULAR
+    color = spec - hspecular;
+#endif
+
+    // Мягкий ограничитель сверхъярких пиков (> 1.2) для защиты старого Bloom от пересветов
+    color = WaterScenePeakLimit(color);
+
+    _out o;
+    tonemap (o.low, o.high, color, tm_scale);
+    o.low.a  = skyblend;
+    o.high.a = skyblend;
+
+    return o;
+#endif
+}

@@ -1,0 +1,19 @@
+#ifdef NATIVE_DUMB
+struct NativeMaskOutput{float4 color:SV_Target;float depth:SV_Depth;};
+NativeMaskOutput main(NativeLightInterpolants i){NativeDepthBounds(i.position);NativeMaskOutput o;o.color=SourcePS();o.depth=i.position.z;return o;}
+#else
+float4 main(NativeLightInterpolants i):SV_Target{NativeDepthBounds(i.position);
+native_wet_surface_pixel=uint2(i.position.xy);
+#ifdef NATIVE_SUN_MASK
+p_screen p;p.hpos=i.position;p.tc0=i.tc.xy;float4 value=SourcePS(p);if(!(value.a>1.0/255.0))discard;return value;
+#elif defined(NATIVE_COPY)
+return SourcePS(i.tc.xy);
+#elif defined(NATIVE_SINGLE_COORD)
+return SourcePS(i.tc);
+#elif defined(NATIVE_SUN)
+return SourcePS(i.tc.xy,i.jitter);
+#else
+return SourcePS(i.tc,i.jitter);
+#endif
+}
+#endif

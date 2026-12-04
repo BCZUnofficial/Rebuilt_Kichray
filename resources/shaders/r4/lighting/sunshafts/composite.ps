@@ -1,0 +1,41 @@
+#include "constants.hlsli"
+
+float4 main(float4 raster : SV_Position) : SV_Target
+{
+    const float4 result = 0;
+    int2 pixel = ClampFull(int2(raster.xy));
+    float depth = scene_depth.Load(int3(pixel, 0));
+    if (IsHud(depth)) return result;
+
+    float2 volume = shafts.Load(int3(pixel, 0));
+    float exposure = tonemap.Load(int3(0, 0, 0));
+    if (!isfinite(exposure) || exposure <= 0) return result;
+    if (!all(isfinite(volume))) return result;
+
+    float sun_peak = max(sun_color_intensity.r, max(sun_color_intensity.g, sun_color_intensity.b));
+    if (!isfinite(sun_peak) || sun_peak <= 0) return result;
+
+    float air_mass = clamp(volume.y, 0.0, sun_color_intensity.w);
+    if (air_mass <= 0.0) return result;
+
+    float lit_mass = clamp(volume.x, 0.0, air_mass);
+    float lit_fraction = lit_mass / air_mass;
+    float soft_lit = pow(lit_fraction, 0.88);
+
+    const float reference_density = 0.30;
+    float optical_depth = reference_density * air_mass;
+    float opacity = optical_depth < 0.001 ? optical_depth * (1.0 - 0.5 * optical_depth) : 1.0 - exp(-optical_depth);
+
+    // Плавное затухание в 2% у самой рамки экрана
+    float2 uv = (float2(pixel) + 0.5) / dimensions.xy;
+    float2 edge = smoothstep(0.0, 0.02, uv) * smoothstep(1.0, 0.98, uv);
+    opacity *= edge.x * edge.y;
+
+    float sun_brightness = saturate(sun_peak * exposure);
+    float3 scattering = (sun_color_intensity.rgb / sun_peak) * opacity * soft_lit * sun_brightness;
+
+    float threshold = frac(52.9829189 * frac(dot(float2(pixel), float2(0.06711056, 0.00583715))));
+    scattering += (threshold - 0.5) / 255.0 * saturate(scattering * 65535.0);
+
+    return float4(scattering, opacity);
+}

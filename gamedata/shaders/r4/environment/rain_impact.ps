@@ -1,0 +1,66 @@
+#include "rain_impact.hlsli"
+
+struct ImpactBlend
+{
+    float4 highlight : SV_Target0;
+    float4 transmission : SV_Target1;
+};
+
+ImpactBlend main(ImpactPixel i)
+{
+    const float3 luma = float3(0.299, 0.587, 0.114);
+    float3 v = normalize(rain_eye.xyz - i.world);
+    float3 n = normalize(i.normal);
+    if (dot(v, n) < 0.0) n = -n;
+    float alpha = saturate(i.opacity);
+    float modulation = 1.0;
+    int2 pixel = int2(i.p.xy);
+    if (i.part == 2u)
+    {
+        float d = dot(i.profile, i.profile);
+        alpha *= saturate((1.0 - d) / max(fwidth(d), 0.12));
+    }
+    else if (i.part == 1u)
+    {
+        // A common event clock expands a crest only over standing water.
+        float profile = 1.0 - abs(2.0 * i.profile.x - 1.0);
+        alpha *= 0.7 * profile * smoothstep(0.01, 0.22, WaterAmount(pixel));
+    }
+    else
+    {
+        // Trace a small displacement across the bed texture. Modulate the
+        // illuminated target so a torch, a shadow or the dusk sky retains
+        // its own radiance. Only sample across neighbouring flooded pixels.
+        float2 bend = mul(float4(n, 0), wvp).xy;
+        int2 offset = int2(round(float2(bend.x, -bend.y) * 2.0 / max(length(bend), 1.0)));
+        int2 other = pixel + offset;
+        float3 bed = impact_position.Load(int3(pixel, 0)).xyz;
+        float3 other_bed = impact_position.Load(int3(other, 0)).xyz;
+        if (bed.z > 0.0 && dot(bed - other_bed, bed - other_bed) < 0.0225 &&
+            WaterAmount(pixel) > 0.03 && WaterAmount(other) > 0.03)
+        {
+            float original = dot(impact_bed.Load(int3(pixel, 0)).rgb, luma);
+            float displaced = dot(impact_bed.Load(int3(other, 0)).rgb, luma);
+            modulation = clamp((0.06 + displaced) / (0.06 + original), 0.8, 1.2);
+        }
+        alpha *= 0.52 + 0.48 * i.profile.x;
+    }
+    clip(alpha - 0.002);
+    float fresnel = 0.045 + 0.955 * pow(1.0 - saturate(dot(v, n)), 3.0);
+    float3 reflected = reflect(-v, n);
+    float sun = pow(saturate(dot(reflected, rain_sun_direction.xyz)), 16.0);
+    float3 torch = RainTorchLight(i.world);
+    float3 to_torch = rain_torch_position_range.xyz - i.world;
+    float3 lamp_dir = to_torch * rsqrt(max(dot(to_torch, to_torch), 1e-6));
+    float flash = pow(saturate(dot(reflected, lamp_dir)), 8.0);
+    // Give the sky reflection a little more contrast in dim, unlit areas.
+    float illumination = max(dot(rain_sky.rgb, luma), dot(torch, luma));
+    float sky_gain = 1.0 + 0.18 * (1.0 - smoothstep(0.135, 0.245, illumination));
+    float3 light = rain_sky.rgb * (sky_gain * (0.36 + 0.64 * saturate(reflected.y)))
+        + rain_sun_color.rgb * (1.8 * sun) + torch * (0.25 + 1.75 * flash);
+    float reflection = alpha * (0.22 + 0.65 * fresnel);
+    ImpactBlend o;
+    o.highlight = float4(reflection * light + 0.18 * alpha * max(0.0, modulation - 1.0) * light, 0);
+    o.transmission = float4((lerp(1.0, min(1.0, modulation), 0.48 * alpha) - reflection).xxx, 1);
+    return o;
+}

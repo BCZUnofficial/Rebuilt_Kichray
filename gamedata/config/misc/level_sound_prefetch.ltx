@@ -1,0 +1,28 @@
+; Start-of-level audio for scripted events. Weapon entries use their current snd_* settings.
+[l01_escape]
+; Wolf creates these rewards when the actor accepts his first job.
+wpn_pm = weapon
+wpn_knife = weapon
+; Prepare the opening PCM of these exact scripted voices during level loading.
+characters_voice\scenario\trader\trader_monolog1 = voice
+characters_voice\scenario\trader\trader1b = voice
+; Wolf greets the approaching actor, then calls the squad after the job is accepted.
+characters_voice\scenario\escape\wolf_thanks_1 = voice
+characters_voice\scenario\escape\wolf_to_rangers = voice
+; The reply plays from Wolf's handheld radio.
+characters_voice\scenario\escape\wolf_to_rangers_1 = voice
+
+[l03_agroprom]
+; The deserter chooses among these calls as the actor approaches the lake.
+characters_voice\scenario\agroprom\desertir_1 = voice
+characters_voice\scenario\agroprom\desertir_2 = voice
+characters_voice\scenario\agroprom\desertir_3 = voice
+
+[l02_garbage]
+; Bandits demand money and the rookie answers at the Garbage ambush.
+characters_voice\scenario\dramatic_garbage\dramatic_bandits_demand_1 = voice
+characters_voice\scenario\dramatic_garbage\dramatic_bandits_demand_2 = voice
+characters_voice\scenario\dramatic_garbage\dramatic_bandits_demand_3 = voice
+characters_voice\scenario\dramatic_garbage\dramatic_newbie_no_money_1 = voice
+characters_voice\scenario\dramatic_garbage\dramatic_newbie_no_money_2 = voice
+characters_voice\scenario\dramatic_garbage\dramatic_newbie_no_money_3 = voice

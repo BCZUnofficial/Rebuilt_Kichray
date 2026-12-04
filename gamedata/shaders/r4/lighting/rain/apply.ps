@@ -1,0 +1,68 @@
+#include "constants.hlsli"
+
+struct Result
+{
+    float4 normal : SV_Target0;
+    float4 albedo : SV_Target1;
+    float coat : SV_Target2;
+};
+
+Result main(float4 screen : SV_Position)
+{
+    int3 pixel = int3(int2(screen.xy), 0);
+    float4 patch = patched_layer.Load(pixel);
+    float raw_depth = scene_depth.Load(pixel);
+    // Includes the valid HUD depth range (0,.02]; sky/invalid depths never coat.
+    if (!isfinite(raw_depth) || raw_depth <= 0.0 || raw_depth >= 1.0) discard;
+    float wet = saturate(patch.a);
+    float puddle = 0.0;
+    if (patch.a < 0.0)
+    {
+        float packed_length = length(patch.xyz);
+        puddle = saturate(packed_length - 1.0);
+        patch.xyz /= packed_length;
+        wet = saturate(-patch.a - 1.0);
+    }
+    // New rain can perturb exposed normals before retained wetness rises.
+    // At wet==0 RGB darkening is identity, gloss is zero and the coat is zero.
+    if (!(wet > 0.0) && !(weather.y > 0.0) && !(puddle > 0.0)) discard;
+    Result result;
+    result.normal = float4(patch.xyz, 0.0); // OM writes RGB only; original hemi survives.
+    // CS darkening and CoP/OpenXRay gloss target; preserve an already higher gloss.
+    // Continuous response across the complete wet range, including roof edges.
+    bool hud = raw_depth <= 0.020001;
+    // Under a bead the material darkens most at the centre, with a soft wet rim.
+    float darken = hud ? 1.0 - 0.28 * wet * (2.0 - wet) : 1.0 - 0.5 * sqrt(wet);
+    uint classification = scene_stencil.Load(pixel).g;
+    // Tree leaves/bush foliage retain authored shading: rain only darkens RGB.
+    bool foliage = (classification & 16u) != 0u;
+    float gloss_scale = foliage ? 0.0 : (classification & 8u) != 0u ? 0.24 :
+        ((classification & 4u) != 0u ? 0.48 : 0.8);
+    if ((classification & 30u) == 0u && raw_depth > 0.020001)
+    {
+        float3 world_normal = mul((float3x3)eye_to_world, patch.xyz);
+        float vertical = 1.0 - smoothstep(0.2, 0.65, abs(world_normal.y));
+        gloss_scale *= 1.0 + 0.2 * vertical;
+    }
+    // Subdue both environment and direct highlights on the tiny HUD beads.
+    float highlight_wetness = hud ? 0.5 * wet : wet;
+    float gloss = gloss_scale * highlight_wetness;
+    // The existing R8 target carries per-surface direct-light film strength.
+    // Keep authored gloss and the old wet gloss floor: no uniform sky lift.
+    // HUD coverage is local to the footprint of each bead.
+    float coat_scale = (classification & 24u) != 0u ? 0.0 :
+        (hud || (classification & 2u) != 0u ? 0.65 :
+        ((classification & 4u) != 0u ? 0.8 : 1.0));
+    result.coat = (classification & 1u) != 0u ? highlight_wetness * coat_scale : 0.0;
+    // The ordinary combine samples the weather cubemaps with this gloss
+    // and water normal; the direct-light pass uses the same surface coverage.
+    // Preserve the bed texture through the shallow layer. Directional
+    // reflection and refraction are evaluated separately in deferred combine.
+    darken *= 1.0 - 0.12 * puddle;
+    gloss = lerp(gloss, max(gloss, 0.96), puddle);
+    result.coat = lerp(result.coat, 1.0, puddle);
+    // Darkening and MAX with authored gloss stay unchanged; no light is added.
+    result.albedo = float4(darken, darken, darken, gloss);
+    // OM: albedo RGB = dst * src; alpha = MAX(dst, src).
+    return result;
+}

@@ -1,0 +1,44 @@
+#include "common.hlsli"
+
+
+
+
+
+
+
+
+
+
+
+
+half4 	PS		( v2p I )	: SV_Target
+{
+	
+	half4 accum 	=	weight[1].w * tex2D	(s_bloom, I.tc0);
+
+	
+	
+	accum		+= 	weight[0].x * tex2D	(s_bloom, I.tc1.xy);
+	accum		+= 	weight[0].x * tex2D	(s_bloom, I.tc1.wz);
+
+	accum		+= 	weight[0].y * tex2D	(s_bloom, I.tc2.xy);
+	accum		+= 	weight[0].y * tex2D	(s_bloom, I.tc2.wz);
+
+	accum		+= 	weight[0].z * tex2D	(s_bloom, I.tc3.xy);
+	accum		+= 	weight[0].z * tex2D	(s_bloom, I.tc3.wz);
+
+	accum		+= 	weight[0].w * tex2D	(s_bloom, I.tc4.xy);
+	accum		+= 	weight[0].w * tex2D	(s_bloom, I.tc4.wz);
+
+	accum		+= 	weight[1].x * tex2D	(s_bloom, I.tc5.xy);
+	accum		+= 	weight[1].x * tex2D	(s_bloom, I.tc5.wz);
+
+	accum		+= 	weight[1].y * tex2D	(s_bloom, I.tc6.xy);
+	accum		+= 	weight[1].y * tex2D	(s_bloom, I.tc6.wz);
+
+	accum		+= 	weight[1].z * tex2D	(s_bloom, I.tc7.xy);
+	accum		+= 	weight[1].z * tex2D	(s_bloom, I.tc7.wz);
+
+	
+	return 		accum;
+}

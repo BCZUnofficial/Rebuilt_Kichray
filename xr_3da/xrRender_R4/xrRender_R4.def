@@ -1,0 +1,10 @@
+LIBRARY xrRender_R4
+EXPORTS
+    xrRender_QueryInterface
+    xrRender_WaterStep
+    xrRender_QueryWaterImpacts
+    xrRender_SetWaterParticleScale
+    xrRender_WaterFootHeight
+    xrRender_WaterGrenadeSurface
+    xrRender_IsOneShotParticleEffect
+    xrRender_SetWaterPlumeGain

@@ -1,0 +1,9 @@
+#include "hbao_evaluate.hlsli"
+
+float4 main(float4 screen : SV_Position) : SV_Target
+{
+    int2 pixel = int2(screen.xy) * 2;
+    float raw = ao_depth.Load(int3(pixel,0));
+    if (!WorldDepth(raw)) return float4(1,0,0,0);
+    return EvaluateHbao(pixel, raw, ao_normal.Load(int3(pixel,0)).xyz);
+}

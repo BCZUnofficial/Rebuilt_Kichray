@@ -1,0 +1,63 @@
+
+#include "common.h"
+#include "lmodel.h"
+#include "shadow.h"
+#include "native/water_caustics.hlsli"
+
+#define SUN_FARPLANE 180.f
+
+#ifdef USE_SUNFILTER
+float4 	main		( float2 tc : TEXCOORD0, float4 tcJ : TEXCOORD1 ) : COLOR
+{
+  float4 	_P	= tex2D 	(s_position, 	tc);
+		_P.w 	= 1.f		;
+	float4 	PS	= mul		(m_shadow, 	_P);
+#ifdef 	USE_HWSMAP
+	half 	s 	= sunmask(_P)*sample_hw	(PS,float4(0,0,0,0) );
+#else
+	half 	s 	= sunmask(_P)*sample_sw	(PS.xy / PS.w, float2(0,0), PS.z);
+#endif
+	return 	s	;
+}
+#else
+float4 	main		( float2 tc : TEXCOORD0, float4 tcJ : TEXCOORD1 ) : COLOR
+{
+  float4 _P		= tex2D 	(s_position, 	tc);
+  half4  _N		= tex2D 	(s_normal,   	tc);
+
+	// ----- light-model
+	half 	m	= xmaterial	;
+# ifndef USE_R2_STATIC_SUN
+			m 	= _P.w		;
+# endif
+	half4	light 	= plight_infinity (m,_P,_N,Ldynamic_dir);
+
+	// ----- shadow
+  	float4 	P4 	= float4	(_P.x,_P.y,_P.z,1);
+	float4 	PS	= mul		(m_shadow, 	P4);
+    half clouds = sunmask(P4);
+#ifdef	USE_HWSMAP
+	#ifdef USE_FETCH4
+		half receiverVisibility = sample_hw_f4(PS, float4(0,0,0,0));
+	#else
+		half receiverVisibility = sample_hw_pcf(PS, float4(0,0,0,0));
+	#endif
+#else
+	half receiverVisibility = sample_sw(PS.xy / PS.w, float2(0,0), PS.z);
+#endif
+
+
+#ifdef NATIVE_SUN_HISTORY
+    receiverVisibility = TemporalSunVisibility(receiverVisibility, _P.xyz);
+#endif
+    half s = clouds * receiverVisibility;
+#ifdef 	SUN_FARPLANE
+	float f		= saturate	(_P.z/SUN_FARPLANE);
+	s			= lerp		(s, 0.333h, f*f);
+#endif
+
+    float4 lit = Ldynamic_color * light * s;
+    lit.rgb += WaterCausticLight(_P.xyz, _N.xyz, clouds, receiverVisibility);
+    return blend(lit, tc);
+}
+#endif

@@ -1,0 +1,33 @@
+#include "common.hlsli"
+
+half4 PS ( v2p I ) : SV_Target
+{
+    half3 s0 = max(tex2D(s_image, I.tc0).rgb, 0.0h);
+    half3 s1 = max(tex2D(s_image, I.tc1).rgb, 0.0h);
+    half3 s2 = max(tex2D(s_image, I.tc2).rgb, 0.0h);
+    half3 s3 = max(tex2D(s_image, I.tc3).rgb, 0.0h);
+
+    // Используем более мягкое деление на 3.2 (вместо жёсткого /4 или пересвеченного /2 из оригинала),
+    // чтобы лампочки и selflight-материалы уверенно попадали в буфер Bloom
+    half3 avg = (s0 + s1 + s2 + s3) * 0.3125h;
+
+    // Мягкий ограничитель только для экстремально яркого неба (> 3.0), лампочки (1.0..2.5) не трогает
+    half peak = max(avg.r, max(avg.g, avg.b));
+    if (peak > 2.5h)
+    {
+        avg *= (2.5h + (peak - 2.5h) / (1.0h + (peak - 2.5h) * 0.4h)) / peak;
+    }
+
+    // Возвращаем родную метрику суммы каналов dot(avg, 1.h) с плавным «коленом» вокруг b_params.x
+    half luma_sum  = dot(avg, 1.0h);
+    half threshold = max(b_params.x * 0.85h, 0.15h);
+    half knee      = 0.35h;
+
+    half soft   = clamp(luma_sum - threshold + knee, 0.0h, 2.0h * knee);
+    half weight = saturate((luma_sum - threshold + (soft * soft) / (4.0h * knee)) / max(luma_sum, 1e-4h));
+
+    half3 bloom_col = avg * weight;
+    half  hi        = luma_sum - threshold;
+
+    return half4(bloom_col, hi);
+}

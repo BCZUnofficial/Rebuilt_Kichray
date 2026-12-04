@@ -1,0 +1,52 @@
+#include "hbao_evaluate.hlsli"
+
+Texture2D<float4> ao_half : register(t2);
+
+float main(float4 screen : SV_Position) : SV_Target
+{
+    int2 pixel = int2(screen.xy);
+    float raw = ao_depth.Load(int3(pixel,0));
+    if (!WorldDepth(raw)) return 1.0;
+    float z = EyeZ(raw);
+    float3 authored = ao_normal.Load(int3(pixel,0)).xyz;
+    float3 normal = authored;
+    float n2 = dot(normal,normal);
+    normal *= rsqrt(max(n2,1e-8));
+    float2 uv = float2(pixel) * 0.5;
+    int2 base = int2(floor(uv));
+    int2 last = (int2(ao_raster.xy)-1) / 2;
+    float2 f = frac(uv);
+    float sum = 0.0, weight = 0.0;
+    float2 scale = PixelToEyeScale();
+    float2 ray = pixel * scale - float2(ao_raster.z,-ao_raster.w);
+    float depth_width = min(0.5 * ao_params.z, max(0.035 * ao_params.z, 0.004*z));
+    [unroll] for (int y=0;y<2;++y)
+    [unroll] for (int x=0;x<2;++x)
+    {
+        int2 tap = min(base+int2(x,y), last);
+        float4 half_value = ao_half.Load(int3(tap,0));
+        if (half_value.y <= 0.0) continue;
+        // Compare against the receiver's tangent plane so the depth change
+        // along a slanted floor does not split one surface into stripes.
+        float dz = half_value.y - z;
+        float3 delta = float3(ray*dz + float2(tap*2-pixel)*scale*half_value.y,dz);
+        float mismatch = n2 < 1e-8 ? abs(dz) : abs(dot(delta,normal));
+        float same_depth = saturate(1.0 - mismatch / max(1e-4,depth_width)) *
+                           saturate(2.0 - abs(dz) / max(0.5*ao_params.z,2.0*depth_width));
+        float same_surface = n2 < 1e-8 ? 1.0 :
+            smoothstep(0.45,0.90,dot(normal,UnpackGuideNormal(half_value.zw)));
+        float2 bilinear = float2(x ? f.x : 1.0-f.x, y ? f.y : 1.0-f.y);
+        float w = bilinear.x * bilinear.y * same_depth * same_depth * same_surface;
+        sum += half_value.x * w;
+        weight += w;
+    }
+    // At a silhouette the half-resolution lattice may miss this surface entirely.
+    // Resolve the exposed pixel from its own depth, fading to the guide as support returns.
+    float guided = saturate(sum / max(weight, 1e-5));
+    [branch] if (weight < 0.75)
+    {
+        float matched = EvaluateHbao(pixel, raw, authored).x;
+        return lerp(matched, guided, smoothstep(0.25, 0.75, weight));
+    }
+    return guided;
+}

@@ -1,0 +1,156 @@
+#include "common.h"
+#include "shared/water_surface_config.h"
+#include "shared/water_surface.h"
+#include "shared/water_surface_light.hlsli"
+#include "r4/shared/water_direct_visibility.hlsli"
+#define WATER_SSR_SCENE native_s_dt_g
+// Forward water is drawn into the exposed low target. Deferred puddles trace
+// the same linear colour before the scene exposure is applied.
+#define WATER_SSR_DECODE(rgb) (saturate(WaterScenePeakLimit(rgb) * native_s_dt_b.Load(int3(0,0,0)).x))
+#include "r4/shared/water_ssr.hlsli"
+#include "r4/shared/water_planar.hlsli"
+#include "r4/shared/water_step_ripples.hlsli"
+
+// Existing R4 vertex/pixel interface and texture bindings.
+struct vf
+{
+    float4 hpos    : SV_Position;
+    float2 tbase   : TEXCOORD0;
+    float2 tnorm0  : TEXCOORD1;
+    float2 tnorm1  : TEXCOORD2;
+    half3  M1      : TEXCOORD3;
+    half3  M2      : TEXCOORD4;
+    half3  M3      : TEXCOORD5;
+    half3  v2point : TEXCOORD6;
+    half4  c0      : COLOR0;
+    float  fog     : FOG;
+};
+
+half4 main_ps_2_0(vf I) : COLOR
+{
+    float3 viewToPoint = float3(I.v2point);
+    float3 worldPosition = viewToPoint + eye_position.xyz;
+    float4 base = tex2D(s_base, I.tbase);
+    float3 midNormal = tex2D(s_nmap, I.tnorm0).xyz;
+    float3 legacyFine = tex2D(s_nmap, I.tnorm1).xyz;
+    float2 fineUV = WaterRotateUV(I.tnorm1);
+    float2 lodWeights = WaterDetailWeights(I.tnorm0, fineUV);
+    float2 rippleStrength = WaterRippleStrength(worldPosition.xz);
+    float2 detailWeights = lodWeights * rippleStrength;
+    float2 swellSlope = WaterSwellSlope(worldPosition.xz);
+    float3 legacyNormal = WaterLegacyNormal(midNormal, legacyFine, lodWeights, rippleStrength);
+
+    float2 midSlope = WaterNormalSlope(midNormal);
+    float2 fineSlope = WaterUnrotate(WaterNormalSlope(tex2D(s_nmap, fineUV).xyz));
+    float2 macroSlope = float2(0, 0);
+#if WATER_ENABLE_MACRO
+    macroSlope = WaterNormalSlope(tex2D(s_nmap, WaterMacroUV(I.tbase)).xyz);
+#endif
+    float2 slope = macroSlope * WATER_NORMAL_MACRO
+                 + midSlope * WATER_NORMAL_MID * detailWeights.x
+                 + fineSlope * WATER_NORMAL_FINE * detailWeights.y;
+    const float3 flatNormal = float3(0, 0, 1);
+    float3 detailNormal = WaterSafeNormal(float3(slope, 1), flatNormal);
+    float3 tangentNormal = WaterSafeNormal(lerp(
+        WaterSafeNormal(legacyNormal, flatNormal), detailNormal,
+        saturate(WATER_NORMAL_BLEND)), flatNormal);
+    float3 geometricNormal = WaterSafeNormal(
+        float3(I.M1.z, I.M2.z, I.M3.z), float3(0, 1, 0));
+    float3 normal = WaterSafeNormal(
+        mul(float3x3(I.M1, I.M2, I.M3), tangentNormal), geometricNormal);
+    float3 textureNormal = normal;
+
+    // Broad waves keep a common direction even when the material TBN rotates.
+    float3 swellNormal = float3(swellSlope.x, 0, swellSlope.y);
+    swellNormal -= geometricNormal * dot(geometricNormal, swellNormal);
+    normal = WaterSafeNormal(normal + swellNormal * saturate(WATER_NORMAL_BLEND),
+                             geometricNormal);
+
+    float distanceToEye = length(viewToPoint);
+    float footprint = max(length(ddx(worldPosition.xz)), length(ddy(worldPosition.xz)));
+    float rain = WaterRainAmount();
+    float2 heightSlope = WaterRainHeightSlope(cross(ddx(worldPosition), ddy(worldPosition)));
+    float2 ripple = WaterRainSlope(worldPosition, heightSlope, distanceToEye, footprint, rain);
+    float brokenCrest;
+    float2 stepSlope = WaterStepSlope(worldPosition,heightSlope,footprint,brokenCrest);
+    float3 stepNormal = float3(stepSlope.x,0,stepSlope.y);
+    stepNormal -= geometricNormal * dot(geometricNormal,stepNormal);
+    float3 rainNormal = float3(ripple.x, 0, ripple.y);
+    rainNormal -= geometricNormal * dot(geometricNormal, rainNormal);
+    normal = WaterSafeNormal(normal + rainNormal * WATER_RAIN_GAIN + stepNormal, geometricNormal);
+
+    // Geometry drives stable weights; the detailed normal still moves reflections.
+    float3 viewDirection = WaterSafeNormal(-viewToPoint, geometricNormal);
+    float viewWeight = WaterViewWeight(geometricNormal, viewDirection);
+    float reflectionAmount = lerp(WATER_REFLECTION_NEAR, WATER_REFLECTION_GRAZING, viewWeight);
+    float opacity = WaterSurfaceOpacity(base.a, viewWeight);
+
+    float3 reflectedDirection = WaterSkyDirection(reflect(-viewDirection, normal));
+    float3 env0 = texCUBE(s_env0, reflectedDirection).rgb;
+    float3 env1 = texCUBE(s_env1, reflectedDirection).rgb;
+    float3 environment = lerp(env0, env1, L_ambient.w);
+
+    const float3 luminance = float3(0.3f, 0.59f, 0.11f);
+    float sunLuminance = dot(max(L_sun_color.rgb, 0.0f), luminance);
+    float hemiLuminance = dot(max(L_hemi_color.rgb, 0.0f), luminance);
+    float overcast = smoothstep(0.12f, 0.90f,
+        saturate(1.0f - sunLuminance / max(hemiLuminance * 1.4f, 1e-3f)));
+    // CEnvDescriptor stores half the authored sky colour; the sky pass restores it.
+    environment *= (2.0f * water_sky_color.rgb) * saturate(I.c0.a * 2.0f) * WATER_REFLECTION_GAIN;
+    [branch] if (native_raster.w > 0.0f)
+    {
+        float3 ray = reflect(-viewDirection, normal);
+        float4 planar = WaterPlanarReflection(worldPosition, ray, distanceToEye);
+        [branch] if (planar.a < 1.0f)
+        {
+            float3 originEye = mul((float3x3)m_V, viewToPoint);
+            float3 rayEye = mul((float3x3)m_V, ray);
+            float2 axes = float2(0.5f, -0.5f);
+            float2 center = 0.5f + axes * (float2(m_P._13, m_P._23) + native_raster.xy);
+            environment = WaterScreenReflection(originEye, rayEye, axes * float2(m_P._11, m_P._22), center, environment);
+        }
+        environment = lerp(environment, planar.rgb, planar.a);
+    }
+
+    // Base alpha remains an artistic mask, not measured water depth.
+    float colorMask = saturate(base.a * WATER_BASE_MIX);
+    colorMask *= lerp(1.0f, WATER_BASE_MIX_GRAZING, viewWeight);
+    // A thin reflective film also covers the painted surface. At normal
+    // incidence dense duckweed keeps almost 89% of its lit material colour.
+    float3 litMaterial = base.rgb * WATER_BODY_TINT * (I.c0.rgb * 2.0f);
+    float3 wetMaterial = lerp(litMaterial, environment, 0.30f * reflectionAmount);
+    float3 color = lerp(environment * reflectionAmount, wetMaterial, colorMask);
+
+    // Resolved wave slopes steer the image of the weather's directional light.
+    // Fine capillary detail broadens this image before it falls below a pixel.
+    float3 facetNormal = WaterSafeNormal(
+        lerp(geometricNormal, textureNormal, WATER_GLINT_DETAIL)
+        + swellNormal * WATER_GLINT_SWELL + rainNormal * WATER_GLINT_RAIN + stepNormal,
+        geometricNormal);
+    float3 lightDirection = WaterSafeNormal(-L_sun_dir_w.xyz, float3(0, -1, 0));
+    float3 normalDx = ddx(facetNormal), normalDy = ddy(facetNormal);
+    float variance = dot(normalDx, normalDx) + dot(normalDy, normalDy);
+    float roughness = lerp(WATER_ROUGHNESS, WATER_RAIN_ROUGHNESS, max(rain, overcast));
+    roughness = WaterDetailRoughness(roughness, lodWeights);
+    float visibility = WaterDirectVisibility(worldPosition)
+        * smoothstep(0.0f, 0.035f, dot(geometricNormal, lightDirection))
+        * lerp(1.0f, WATER_OVERCAST_SUN_GAIN, overcast);
+    // Opaque patches of the painted cover reflect less open sky.
+    float exposedWater = lerp(1.0f, 0.56f, smoothstep(0.18f, 1.0f, base.a));
+    float glint = WaterCrestGlint(facetNormal, viewDirection, lightDirection,
+                                  roughness, variance, footprint);
+    color += max(L_sun_color.rgb, 0.0f) * (exposedWater * visibility * glint);
+    color += exposedWater * WaterTorchReflection(worldPosition, facetNormal, viewDirection,
+        geometricNormal, roughness, variance, base.rgb);
+
+    [branch] if (brokenCrest > 0.0f) {
+        // Reuse the sampled wave normal to break up the foam along the front.
+        float coverage = saturate(brokenCrest * (0.80f + 0.20f*tangentNormal.x));
+        float3 incident = saturate(0.55f*L_hemi_color.rgb + 0.32f*L_sun_color.rgb*visibility + L_ambient.rgb);
+        float3 foam = 0.05f + 0.78f*sqrt(incident);
+        color = lerp(color, foam, coverage);
+        opacity = lerp(opacity, 1.0f, coverage*0.8f);
+    }
+    // Straight alpha: the accepted material uses SRC_ALPHA / INV_SRC_ALPHA.
+    return half4(color, saturate(opacity));
+}

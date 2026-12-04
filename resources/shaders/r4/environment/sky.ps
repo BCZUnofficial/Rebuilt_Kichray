@@ -1,0 +1,38 @@
+#include "common.hlsli"
+#ifdef R4_DAWN_SKY
+#include "hosek_wilkie.hlsli"
+#endif
+
+// Экранный дизеринг (Interleaved Gradient Noise) для устранения градиентных полос на небе
+float SkyDither(float2 pos)
+{
+    float n = frac(52.9829189 * frac(dot(pos, float2(0.06711056, 0.00583715))));
+    return (n - 0.5) / 255.0;
+}
+
+SkyTargets SkyPS(SkyOut v)
+{
+    float3 a = sky0.Sample(surface0, v.uv0).rgb;
+    float3 b = sky1.Sample(surface1, v.uv1).rgb;
+    float3 authored = lerp(a, b, v.c.a);
+#ifdef R4_DAWN_SKY
+    authored = DawnSkyColor(authored, v.dome_position);
+#endif
+    float3 sky = v.c.rgb * authored;
+
+    // Компрессор сверхъяркого неба по люме — сохраняет насыщенность заката без выбеливания
+    float luma = dot(sky, float3(0.2126, 0.7152, 0.0722));
+    if (luma > 1.15)
+    {
+        float compressed = 1.15 + (luma - 1.15) / (1.0 + (luma - 1.15) * 0.45);
+        sky *= compressed / luma;
+    }
+
+    // Применяем микро-дизеринг перед записью в буферы
+    sky = max(0.0, sky + SkyDither(v.p.xy));
+
+    SkyTargets o;
+    o.low = sky.xyzz;
+    o.high = o.low / 8.0;
+    return o;
+}

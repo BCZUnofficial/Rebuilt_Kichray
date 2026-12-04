@@ -1,0 +1,17 @@
+#include "native/world_prelude.hlsli"
+#include "native/screen.hlsli"
+float4 main(NativeScreenPixel input):SV_Target{
+ float4 t=tex2D(s_base,input.tc);float4 o;
+#ifdef NATIVE_WALLMARK
+ o=float4(lerp(t.rgb,input.c.rgb,input.c.a),t.a*input.c.a);
+#elif defined(NATIVE_MODULATE)
+ o=float4(saturate(t.rgb*input.c.rgb*NATIVE_MODULATE),t.a);
+#else
+ o=t*input.c;
+#endif
+#include "native/alpha_surface.hlsli"
+#ifdef NATIVE_FOG
+ o.rgb=lerp(floor(saturate(fog_color.rgb)*255.0)/255.0,o.rgb,saturate(input.fog));
+#endif
+ return o;
+}

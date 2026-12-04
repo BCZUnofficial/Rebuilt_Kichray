@@ -1,0 +1,13 @@
+#ifndef NATIVE_WATER_DISTORT
+float4 main(vf input):SV_Target{float4 o=SourcePS(input);
+#else
+struct NativeWaterDistortPixel{float4 hpos:SV_Position;float2 tbase:TEXCOORD0;float2 tdist0:TEXCOORD1;float2 tdist1:TEXCOORD2;float2 worldXZ:TEXCOORD3;};
+float4 main(NativeWaterDistortPixel input):SV_Target{v2p v=(v2p)0;v.tbase=input.tbase;v.tdist0=input.tdist0;v.tdist1=input.tdist1;v.worldXZ=input.worldXZ;float4 o=SourcePS(v);
+#endif
+#include "native/alpha_surface.hlsli"
+#if !defined(NATIVE_WATER_DISTORT) && defined(NATIVE_FOG)
+o.rgb=lerp(floor(saturate(fog_color.rgb)*255.0)/255.0,o.rgb,saturate(input.fog));
+#endif
+// Preserve SourcePS RGBA: B is the legacy blur weight, A is the blend weight.
+// Water depth must not be encoded in the shared particle distortion buffer.
+return o;}

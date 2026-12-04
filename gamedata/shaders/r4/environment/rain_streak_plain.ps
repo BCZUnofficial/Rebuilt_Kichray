@@ -1,0 +1,11 @@
+#define EffectPS ShadeRainStreak
+#include "effect.ps"
+#undef EffectPS
+#include "rain_particle_visibility.hlsli"
+
+float4 EffectPS(EffectOut input) : SV_Target
+{
+    float4 color=ShadeRainStreak(input);
+    if(RainParticleCovered(input.world,false))discard;
+    return color;
+}

@@ -1,0 +1,7 @@
+#include "common.hlsli"
+float4 CloudsPS(CloudsOut v):SV_Target0 {
+    float4 a=cloud0.Sample(surface0,v.uv0);
+    float4 b=cloud1.Sample(surface1,v.uv1);
+    float4 mixed=v.c*(a+b);
+    return float4(mixed.rgb,v.c.a);
+}

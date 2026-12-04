@@ -1,0 +1,123 @@
+#include "common.h"
+#include "shared/water_surface_config.h"
+#include "shared/water_surface.h"
+
+// Existing R4 vertex/pixel interface and texture bindings.
+struct vf
+{
+    float4 hpos    : SV_Position;
+    float2 tbase   : TEXCOORD0;
+    float2 tnorm0  : TEXCOORD1;
+    float2 tnorm1  : TEXCOORD2;
+    half3  M1      : TEXCOORD3;
+    half3  M2      : TEXCOORD4;
+    half3  M3      : TEXCOORD5;
+    half3  v2point : TEXCOORD6;
+    half4  c0      : COLOR0;
+    float  fog     : FOG;
+};
+
+half4 main_ps_2_0(vf I) : COLOR
+{
+    float3 viewToPoint = float3(I.v2point);
+    float3 worldPosition = viewToPoint + eye_position.xyz;
+    float4 base = tex2D(s_base, I.tbase);
+    float3 midNormal = tex2D(s_nmap, I.tnorm0).xyz;
+    float3 legacyFine = tex2D(s_nmap, I.tnorm1).xyz;
+    float2 fineUV = WaterRotateUV(I.tnorm1);
+    float2 lodWeights = WaterDetailWeights(I.tnorm0, fineUV);
+    float2 rippleStrength = WaterRippleStrength(worldPosition.xz);
+    float2 detailWeights = lodWeights * rippleStrength;
+    float2 swellSlope = WaterSwellSlope(worldPosition.xz);
+    float3 legacyNormal = WaterLegacyNormal(midNormal, legacyFine, lodWeights, rippleStrength);
+
+    float2 midSlope = WaterNormalSlope(midNormal);
+    float2 fineSlope = WaterUnrotate(WaterNormalSlope(tex2D(s_nmap, fineUV).xyz));
+    float2 macroSlope = float2(0, 0);
+#if WATER_ENABLE_MACRO
+    macroSlope = WaterNormalSlope(tex2D(s_nmap, WaterMacroUV(I.tbase)).xyz);
+#endif
+    float2 slope = macroSlope * WATER_NORMAL_MACRO
+                 + midSlope * WATER_NORMAL_MID * detailWeights.x
+                 + fineSlope * WATER_NORMAL_FINE * detailWeights.y;
+    const float3 flatNormal = float3(0, 0, 1);
+    float3 detailNormal = WaterSafeNormal(float3(slope, 1), flatNormal);
+    float3 tangentNormal = WaterSafeNormal(lerp(
+        WaterSafeNormal(legacyNormal, flatNormal), detailNormal,
+        saturate(WATER_NORMAL_BLEND)), flatNormal);
+    float3 geometricNormal = WaterSafeNormal(
+        float3(I.M1.z, I.M2.z, I.M3.z), float3(0, 1, 0));
+    float3 normal = WaterSafeNormal(
+        mul(float3x3(I.M1, I.M2, I.M3), tangentNormal), geometricNormal);
+
+    // Broad waves keep a common direction even when the material TBN rotates.
+    float3 swellNormal = float3(swellSlope.x, 0, swellSlope.y);
+    swellNormal -= geometricNormal * dot(geometricNormal, swellNormal);
+    normal = WaterSafeNormal(normal + swellNormal * saturate(WATER_NORMAL_BLEND),
+                             geometricNormal);
+
+    float distanceToEye = length(viewToPoint);
+    float footprint = max(length(ddx(worldPosition.xz)), length(ddy(worldPosition.xz)));
+    float rain = WaterRainAmount();
+    float2 ripple = WaterRainSlope(worldPosition.xz, distanceToEye, footprint, rain);
+    float3 rainNormal = float3(ripple.x, 0, ripple.y);
+    rainNormal -= geometricNormal * dot(geometricNormal, rainNormal);
+    normal = WaterSafeNormal(normal + rainNormal * WATER_RAIN_GAIN, geometricNormal);
+
+    // Geometry drives stable weights; the detailed normal still moves reflections.
+    float3 viewDirection = WaterSafeNormal(-viewToPoint, geometricNormal);
+    float viewWeight = WaterViewWeight(geometricNormal, viewDirection);
+    float reflectionAmount = lerp(WATER_REFLECTION_NEAR, WATER_REFLECTION_GRAZING, viewWeight);
+    float opacity = WaterSurfaceOpacity(base.a, viewWeight);
+
+    // Preserve the established SoC cubemap direction and native sampler transport.
+    float3 reflectedDirection = reflect(-viewDirection, normal);
+    reflectedDirection.y = reflectedDirection.y * 2.0f - 1.0f;
+    if (dot(reflectedDirection, reflectedDirection) < 1e-10f)
+        reflectedDirection = float3(0, -1, 0);
+    float3 env0 = texCUBE(s_env0, reflectedDirection).rgb;
+    float3 env1 = texCUBE(s_env1, reflectedDirection).rgb;
+    float3 environment = lerp(env0, env1, L_ambient.w);
+
+    const float3 luminance = float3(0.3f, 0.59f, 0.11f);
+    float sunLuminance = dot(max(L_sun_color.rgb, 0.0f), luminance);
+    float hemiLuminance = dot(max(L_hemi_color.rgb, 0.0f), luminance);
+    float overcast = smoothstep(0.12f, 0.90f,
+        saturate(1.0f - sunLuminance / max(hemiLuminance * 1.4f, 1e-3f)));
+    float3 skyLight = max(L_hemi_color.rgb, 0.0f) + max(L_ambient.rgb, 0.0f);
+    float skyPeak = max(skyLight.r, max(skyLight.g, skyLight.b));
+    float envPeak = max(environment.r, max(environment.g, environment.b));
+    float envLimit = max(WATER_OVERCAST_ENV_FLOOR, skyPeak * WATER_OVERCAST_ENV_RATIO);
+    float envScale = min(1.0f, envLimit / max(envPeak, 1e-5f));
+    environment *= WATER_REFLECTION_GAIN *
+        lerp(1.0f, WATER_OVERCAST_ENV_GAIN * envScale, overcast);
+
+    // Base alpha remains an artistic mask, not measured water depth.
+    float colorMask = saturate(base.a * WATER_BASE_MIX);
+    colorMask *= lerp(1.0f, WATER_BASE_MIX_GRAZING, viewWeight);
+    float3 color = lerp(environment * reflectionAmount,
+                        base.rgb * WATER_BODY_TINT, colorMask);
+    color *= I.c0.rgb * 2.0f;
+
+    // Keep the solar highlight separately bounded. Faded detail broadens it.
+    float3 lightDirection = WaterSafeNormal(-L_sun_dir_w.xyz, float3(0, -1, 0));
+    float3 normalDx = ddx(normal), normalDy = ddy(normal);
+    float variance = dot(normalDx, normalDx) + dot(normalDy, normalDy);
+    float roughness = lerp(WATER_ROUGHNESS, WATER_RAIN_ROUGHNESS, max(rain, overcast));
+    // Quiet bands reduce real ripple amplitude; they are not lost LOD energy.
+    roughness = WaterDetailRoughness(roughness, lodWeights);
+    float sunMask = saturate(I.c0.a) *
+        smoothstep(0.0f, 0.05f, dot(geometricNormal, lightDirection)) *
+        smoothstep(WATER_SUN_VIS_LOW, WATER_SUN_VIS_HIGH, sunLuminance) *
+        lerp(1.0f, WATER_OVERCAST_SUN_GAIN, overcast);
+    float specular = WaterSunSpec(normal, viewDirection, lightDirection,
+                                 roughness, variance, sunMask);
+    float3 sunlight = max(L_sun_color.rgb, 0.0f) * (specular * WATER_GGX_GAIN);
+    float sunPeak = max(sunlight.r, max(sunlight.g, sunlight.b));
+    float lightPeak = max(0.0f, max(I.c0.r, max(I.c0.g, I.c0.b)));
+    sunlight *= min(1.0f, (WATER_GGX_MAX * lightPeak) / max(sunPeak, 1e-5f));
+    color += sunlight;
+
+    // Straight alpha: the accepted material uses SRC_ALPHA / INV_SRC_ALPHA.
+    return half4(color, saturate(opacity));
+}

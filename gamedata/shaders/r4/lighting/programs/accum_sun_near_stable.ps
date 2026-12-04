@@ -1,0 +1,21 @@
+#include "native/lighting_prelude.hlsli"
+#include "shadow.h"
+#ifdef NATIVE_SUN_HISTORY
+#include "native/sun_visibility_history.hlsli"
+#endif
+#include "native/surface_sun_disk.hlsli"
+
+// Keep the installed material model, cloud mask and base light intact.
+#ifdef NATIVE_SUN_NEAR_PCSS
+#include "native/surface_sun_pcss.hlsli"
+#define shadow(tc) SurfaceSunPcss(tc, _P.xyz)
+#define shadowtest_sun(tc, tcJ) SurfaceSunPcss(tc, _P.xyz)
+#else
+#define shadow(tc) SurfaceSunDisk(tc, 1.25, false, SurfaceSunGradient(tc, _P.z))
+#define shadowtest_sun(tc, tcJ) SurfaceSunAdaptive(tc, SurfaceSunGradient(tc, _P.z))
+#endif
+#define NATIVE_SURFACE_SUN_CONTACT
+#define main SourcePS
+#include "accum_sun_near.ps"
+#undef main
+#include "native/light.ps"

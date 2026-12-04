@@ -1,0 +1,54 @@
+#include "common.h"
+#include "lmodel.h"
+#include "shadow.h"
+#include "native/water_caustics.hlsli"
+#ifdef NATIVE_SURFACE_SUN_CONTACT
+#include "native/surface_sun_receiver.hlsli"
+#include "native/surface_sun_neighborhood.hlsli"
+#else
+#define SurfaceSunContact(materialPosition, visibility) (visibility)
+#endif
+
+#ifdef USE_SUNFILTER
+float4 main ( float2 tc : TEXCOORD0, float4 tcJ : TEXCOORD1 ) : COLOR
+{
+    float4 _P = tex2D(s_position, tc);
+    _P.w = 1.f;
+    float4 PS = mul(m_shadow, _P);
+    half s = shadowtest_sun(PS, tcJ) * sunmask(_P);
+    return s;
+}
+#else
+float4 main ( float2 tc : TEXCOORD0, float4 tcJ : TEXCOORD1 ) : COLOR
+{
+    float4 _P = tex2D(s_position, tc);
+    half4  _N = tex2D(s_normal,   tc);
+
+    half m = xmaterial;
+#ifndef USE_R2_STATIC_SUN
+    m = _P.w;
+#endif
+    half4 light = plight_infinity(m, _P, _N, Ldynamic_dir);
+
+    float4 P4 = float4(_P.x, _P.y, _P.z, 1.f);
+    float4 PS = mul(m_shadow, P4);
+    half clouds = sunmask(P4);
+    #ifdef USE_SJITTER
+        half receiverVisibility = shadowtest_sun(PS, tcJ);
+    #else
+        half receiverVisibility = shadow(PS);
+    #endif
+
+#ifdef NATIVE_SURFACE_SUN_CONTACT
+    receiverVisibility = SurfaceSunNeighborhood(P4.xyz,receiverVisibility);
+#endif
+    receiverVisibility = SurfaceSunContact(P4.xyz, receiverVisibility);
+#ifdef NATIVE_SUN_HISTORY
+    receiverVisibility = TemporalSunVisibility(receiverVisibility, SurfaceSunReceiver(P4).xyz);
+#endif
+    half s = clouds * receiverVisibility;
+    float4 lit = Ldynamic_color * light * s;
+    lit.rgb += WaterCausticLight(_P.xyz, _N.xyz, clouds, receiverVisibility);
+    return blend(lit, tc);
+}
+#endif

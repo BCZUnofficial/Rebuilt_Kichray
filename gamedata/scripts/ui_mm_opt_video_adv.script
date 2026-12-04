@@ -1,0 +1,167 @@
+class "opt_video_adv" (CUIWindow)
+
+function opt_video_adv:__init() super()
+end
+
+function opt_video_adv:__finalize()
+end
+
+function only_2_mode(control, active)
+    control:Enable(active == 2 or active == 3)
+end
+
+function only_12_mode(control, active)
+    control:Enable(active == 1 or active == 2 or active == 3)
+end
+
+function only_sun_mode(control, active, sun_enabled)
+    control:Enable((active == 2 or active == 3) and sun_enabled)
+end
+
+function only_r1_mode(control, active)
+    control:Enable(active == 0)
+end
+
+function only_r4_mode(control, active)
+    control:Enable(active == 3)
+end
+
+function only_r4_sun_mode(control, active, sun_enabled)
+    control:Enable(active == 3 and sun_enabled)
+end
+
+function only_sun_shafts_mode(control, active, sun_enabled, shafts_enabled)
+    control:Enable(active == 3 and sun_enabled and shafts_enabled)
+end
+
+function only_hbao_mode(control, active, sun_enabled, shafts_enabled, hbao_enabled)
+    control:Enable(active == 3 and hbao_enabled)
+end
+
+function opt_video_adv:InitControls(x, y, xml, handler)
+	local ctl
+	self:Init									(x,y, 738, 416)
+	self:SetAutoDelete							(true)
+	
+	self.bk			= xml:InitFrame				("frame_videoadv", self)
+	self.scroll_v	= xml:InitScrollView		("video_adv:scroll_v", self)
+
+	local _st		= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_vis_dist",				_st)
+	xml:InitTrackBar							("video_adv:track_vis_dist",			_st)
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_geometry_lod",			_st)
+	xml:InitTrackBar							("video_adv:track_geometry_lod",		_st)
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_detail_density",		_st)
+	xml:InitTrackBar							("video_adv:track_detail_density",		_st)
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_grass_distance", _st)
+    ctl = xml:InitTrackBar("video_adv:track_grass_distance", _st)
+    handler.m_preconditions[ctl] = only_r4_mode
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_texture_lod",			_st)
+	xml:InitTrackBar							("video_adv:track_texture_lod",			_st)
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_aniso",					_st)
+	xml:InitTrackBar							("video_adv:track_aniso",				_st)
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_ssample",				_st)
+    ctl = xml:InitTrackBar("video_adv:track_ssample", _st)
+    handler.m_preconditions[ctl] = only_r1_mode
+
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_r2_sun",				_st)
+	ctl			= xml:InitCheck					("video_adv:check_r2_sun",				_st)
+	handler.m_preconditions[ctl]		= only_2_mode
+    handler.sun_checkbox = ctl
+    handler:Register(ctl, "check_r2_sun")
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_sun_quality", _st)
+    ctl = xml:InitTrackBar("video_adv:track_sun_quality", _st)
+    handler.m_preconditions[ctl] = only_sun_mode
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_soft_shadows", _st)
+    ctl = xml:InitCheck("video_adv:check_r4_soft_shadows", _st)
+    handler.m_preconditions[ctl] = only_r4_sun_mode
+    handler.soft_shadows_checkbox = ctl
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_sun_shafts", _st)
+    ctl = xml:InitCheck("video_adv:check_r4_sun_shafts", _st)
+    handler.m_preconditions[ctl] = only_r4_sun_mode
+    handler.sun_shafts_checkbox = ctl
+    handler:Register(ctl, "check_r4_sun_shafts")
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_sun_shafts_intensity", _st)
+    ctl = xml:InitTrackBar("video_adv:track_sun_shafts_intensity", _st)
+    handler.m_preconditions[ctl] = only_sun_shafts_mode
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_wet_surfaces", _st)
+    ctl = xml:InitCheck("video_adv:check_r4_wet_surfaces", _st)
+    handler.m_preconditions[ctl] = only_r4_mode
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_water_reflections", _st)
+    ctl = xml:InitCheck("video_adv:check_r4_water_reflections", _st)
+    handler.m_preconditions[ctl] = only_r4_mode
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_hbao", _st)
+    ctl = xml:InitCheck("video_adv:check_r4_hbao", _st)
+    handler.m_preconditions[ctl] = only_r4_mode
+    handler.hbao_checkbox = ctl
+    handler:Register(ctl, "check_r4_hbao")
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_hbao_intensity", _st)
+    ctl = xml:InitTrackBar("video_adv:track_hbao_intensity", _st)
+    handler.m_preconditions[ctl] = only_hbao_mode
+
+    _st = xml:InitStatic("video_adv:templ_item", self.scroll_v)
+    xml:InitStatic("video_adv:cap_hbao_radius", _st)
+    ctl = xml:InitTrackBar("video_adv:track_hbao_radius", _st)
+    handler.m_preconditions[ctl] = only_hbao_mode
+
+	
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_r2_sun_details",		_st)
+	ctl			= xml:InitCheck		("video_adv:check_r2_sun_details",		_st)
+	handler.m_preconditions[ctl]		= only_sun_mode
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_light_distance",		_st)
+	ctl				= xml:InitTrackBar			("video_adv:track_light_distance",		_st)
+	handler.m_preconditions[ctl]		= only_12_mode
+
+	_st											= xml:InitStatic						("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_npc_torch",				_st)
+	xml:InitCheck								("video_adv:check_npc_torch",			_st)
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_particles_distance",	_st)
+	ctl				= xml:InitTrackBar			("video_adv:track_particles_distance",	_st)
+	handler.m_preconditions[ctl]		= only_12_mode
+
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_vsync",					_st)
+	xml:InitCheck								("video_adv:check_vsync",				_st)
+	
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_60hz",					_st)
+	xml:InitCheck								("video_adv:check_60hz",				_st)
+
+	btn		= xml:Init3tButton					("video_adv:btn_to_simply",	self)	
+	handler:Register							(btn, "btn_simply_graphic")	
+end

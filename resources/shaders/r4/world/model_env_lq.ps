@@ -1,0 +1,25 @@
+#include "common.h"
+
+struct v2p
+{
+	float2 tc0 : TEXCOORD0;
+	half3  tc1 : TEXCOORD1;
+	half3  c0  : COLOR0;
+};
+
+half4 main ( v2p I ) : COLOR
+{
+	half4 t_base = tex2D(s_base, I.tc0);
+	half4 t_env  = texCUBE(s_env, I.tc1);
+
+	half3 base  = lerp(t_env.rgb, t_base.rgb, t_base.a);
+	half3 final = I.c0 * base * 2.0h;
+
+	half peak = max(final.r, max(final.g, final.b));
+	if (peak > 1.4h)
+	{
+		final *= (1.4h + (peak - 1.4h) / (1.0h + (peak - 1.4h) * 0.35h)) / peak;
+	}
+
+	return half4(final, t_base.a);
+}

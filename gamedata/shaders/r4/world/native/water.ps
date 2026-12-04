@@ -1,0 +1,78 @@
+#include "native/soft_water.hlsli"
+#if !defined(NATIVE_WATER_DISTORT) && (WATER_ENABLE_TURBIDITY || (WATER_ENABLE_SOFT_SHORE && defined(NATIVE_WATER_CLEAR)))
+#include "native/water_turbidity.hlsli"
+#endif
+#include "native/water_shore_foam.hlsli"
+#if WATER_ENABLE_SHORE_FOAM && WATER_ENABLE_SOFT_SHORE && defined(NATIVE_WATER_CLEAR) && !defined(NATIVE_WATER_DISTORT)
+#define NATIVE_CLEAR_SHORE_FOAM
+#endif
+
+#ifndef NATIVE_WATER_DISTORT
+float4 main(vf input) : SV_Target
+{
+    float4 o = SourcePS(input);
+#else
+struct NativeWaterDistortPixel
+{
+    float4 hpos : SV_Position;
+    float2 tbase : TEXCOORD0;
+    float2 tdist0 : TEXCOORD1;
+    float2 tdist1 : TEXCOORD2;
+    float3 worldXZY : TEXCOORD3;
+};
+float4 main(NativeWaterDistortPixel input) : SV_Target
+{
+    v2p v = (v2p)0;
+    v.tbase = input.tbase;
+    v.tdist0 = input.tdist0;
+    v.tdist1 = input.tdist1;
+    v.worldXZY = input.worldXZY;
+    float4 o = SourcePS(v);
+#endif
+
+#if WATER_ENABLE_SOFT_SHORE || (WATER_ENABLE_TURBIDITY && !defined(NATIVE_WATER_DISTORT))
+    WaterShore shore = WaterShoreAt(input.hpos);
+#ifdef NATIVE_WATER_DISTORT
+    float2 depthSlope = float2(ddx(input.hpos.z), ddy(input.hpos.z));
+#endif
+#endif
+#include "native/alpha_surface.hlsli"
+#ifdef NATIVE_CLEAR_SHORE_FOAM
+    float2 worldXZ = input.v2point.xz + eye_position.xz;
+    float offshore = shore.hasBed ? WaterOffshore(worldXZ) : 0.0f;
+#endif
+#if WATER_ENABLE_TURBIDITY && !defined(NATIVE_WATER_DISTORT)
+    // Same base/UV as SourcePS, so its sample is shared before branching.
+    float4 material = tex2D(s_base, input.tbase);
+    if (shore.depthMetres > 0.10f)
+    {
+#ifndef NATIVE_CLEAR_SHORE_FOAM
+        float2 worldXZ = input.v2point.xz + eye_position.xz;
+        float offshore = WaterOffshore(worldXZ);
+#endif
+        float sediment = WaterSediment(worldXZ);
+        float leafCover = smoothstep(0.22f, 0.80f, material.a);
+        float extinction = WaterExtinction(shore.depthMetres, offshore, sediment, leafCover);
+        float3 body = WaterSuspendedColor(material.rgb, sediment, extinction, leafCover) * (input.c0.rgb * 2.0f);
+        o = WaterScatter(o, body, extinction);
+    }
+#endif
+#ifdef NATIVE_CLEAR_SHORE_FOAM
+    o = WaterApplyShoreFoam(o, shore, input, offshore);
+#endif
+#if !defined(NATIVE_WATER_DISTORT) && defined(NATIVE_FOG)
+    o.rgb = lerp(floor(saturate(fog_color.rgb)*255.0)/255.0, o.rgb, saturate(input.fog));
+#endif
+#if WATER_ENABLE_SOFT_SHORE
+#ifdef NATIVE_WATER_DISTORT
+    if (shore.coverage < 1.0f)
+        o.xy = lerp(float2(0.5f, 0.5f), o.xy, shore.coverage);
+    if (WaterRefractionBlocked(input.hpos, depthSlope, shore, o))
+        o.xy = float2(0.5f, 0.5f);
+    // B is the shared blur weight and A is the material's blend weight.
+#else
+    o.a *= shore.coverage;
+#endif
+#endif
+    return o;
+}

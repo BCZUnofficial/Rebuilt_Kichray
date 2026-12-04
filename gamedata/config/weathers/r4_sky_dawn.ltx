@@ -1,0 +1,21 @@
+; Visible R4 sky. Values are blend weights at existing weather keys.
+; Unlisted keys have weight zero; the normal weather transition blends between them.
+[profile]
+level = l01_escape
+cycle = default
+; Fraction of the modelled disc colour at full sky weight (0 = authored sprite).
+disc_tint = 0.60
+
+[weights]
+; Optional second value fades the sky correction into the authored horizon.
+default_weather_05   = 0.65
+default_weather_0530 = 0.65
+; Broken cumulus in sky_19 leaves patches of clear blue. Keep the daytime
+; correction subtle, with zero-weight neighbours before each rainy interval.
+default_weather_09   = 0.12, 1.0
+default_weather_10   = 0.18, 1.0
+default_weather_14   = 0.14, 1.0
+default_weather_1930 = 0.55, 1.0
+default_weather_20   = 0.65, 1.0
+default_weather_2015 = 0.50, 1.0
+default_weather_2030 = 0.24, 1.0

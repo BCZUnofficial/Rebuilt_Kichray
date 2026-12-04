@@ -1,0 +1,13 @@
+float2 main(float4 position : SV_Position, noperspective float3 bary : TEXCOORD0) : SV_Target
+{
+    float3 gx = ddx(bary);
+    float3 gy = ddy(bary);
+    float3 inverseLength = rsqrt(max(gx*gx + gy*gy, 1.e-20));
+    float3 distance = bary * inverseLength;
+    uint edge = distance.x < distance.y ? 0 : 1;
+    if (distance.z < distance[edge]) edge = 2;
+    float d = distance[edge];
+    if (d > 2.0) return 0.0;
+    // Length one means a valid edge running through the exact texel centre.
+    return float2(gx[edge], gy[edge]) * inverseLength[edge] * (1.0 + max(d, 0.0));
+}

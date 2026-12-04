@@ -1,0 +1,55 @@
+#include "common.h"
+#include "shared/water_surface_config.h"
+#include "shared/water_surface.h"
+#include "r4/shared/water_step_ripples.hlsli"
+
+// The original texture UVs plus a separate continuous world-XZ interpolator.
+struct v2p
+{
+    half2 tbase  : TEXCOORD0;
+    half2 tdist0 : TEXCOORD1;
+    half2 tdist1 : TEXCOORD2;
+    float3 worldXZY : TEXCOORD3;
+};
+
+half4 main(v2p I) : COLOR
+{
+    float4 base = tex2D(s_base, I.tbase);
+    float2 fineUV = WaterRotateUV(I.tdist1);
+    float2 lodWeights = WaterDetailWeights(I.tdist0, fineUV);
+    float2 worldXZ = I.worldXZY.xy;
+    float2 detailWeights = lodWeights * WaterRippleStrength(worldXZ);
+    float2 swellSlope = WaterSwellSlope(worldXZ);
+    float footprint = max(length(ddx(worldXZ)), length(ddy(worldXZ)));
+    float3 world = I.worldXZY.xzy;
+    float2 heightSlope = WaterRainHeightSlope(cross(ddx(world), ddy(world)));
+    float2 rainSlope = WaterRainSlope(world, heightSlope, length(world - eye_position.xyz),
+                                      footprint, WaterRainAmount());
+    float2 mid = tex2D(s_distort, I.tdist0).xy - 0.5f;
+    float2 fine = WaterUnrotate(tex2D(s_distort, fineUV).xy - 0.5f);
+    float2 macro = float2(0, 0);
+    float weight = WATER_NORMAL_MID + WATER_NORMAL_FINE;
+#if WATER_ENABLE_MACRO
+    macro = tex2D(s_distort, WaterMacroUV(I.tbase)).xy - 0.5f;
+    weight += WATER_NORMAL_MACRO;
+#endif
+    // A fixed denominator lets filtered-out layers actually lose amplitude.
+    float2 offset = (macro * WATER_NORMAL_MACRO
+                  + mid * WATER_NORMAL_MID * detailWeights.x
+                  + fine * WATER_NORMAL_FINE * detailWeights.y
+                  + WaterSwellOffset(swellSlope)) / max(weight, 1e-4f);
+    // Project the same world-space ring normal seen in the colour pass into screen RG.
+    float2 ringSlope = rainSlope*WATER_RAIN_GAIN + WaterStepSlope(world,heightSlope,footprint);
+    float3 ringView = mul((float3x3)m_V,float3(ringSlope.x,0,ringSlope.y));
+    offset += ringView.xy * float2(1,-1) * 0.16f;
+
+    // The texture alpha is an artistic mask; it is not water depth.
+    float shoreMask = 1.0f - saturate(base.a);
+    float refractionWeight = lerp(WATER_REFRACTION_MIN, 1.0f, shoreMask);
+    offset *= WATER_REFRACTION_STRENGTH * refractionWeight;
+    float offsetLength = length(offset);
+    offset *= min(1.0f, WATER_REFRACTION_LIMIT / max(offsetLength, 1e-5f));
+
+    // Shared distortion contract: RG displacement, B=0 blur, A=0.5 blend weight.
+    return half4(saturate(0.5f + offset), WATER_DISTORT_BLUR, WATER_DISTORT_ALPHA);
+}

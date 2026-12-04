@@ -1,0 +1,23 @@
+struct NativeParticlePixel{float4 hpos:SV_Position;float2 tc0:TEXCOORD0;
+#ifdef NATIVE_TWO_UV
+float2 tc1:TEXCOORD1;
+#endif
+float4 c:COLOR0;};
+float4 main(NativeParticlePixel input):SV_Target{v2p v=(v2p)0;v.tc0=input.tc0;
+#ifdef NATIVE_LPLANES
+v.c0=input.c;
+#else
+v.c=input.c;
+#endif
+#ifdef NATIVE_PARTICLE2T
+v.tc1=input.tc1;
+#endif
+float4 o=SourcePS(v);
+#ifdef NATIVE_ALPHA_TEST
+// Measured source FP16 acceptance; preserve the original alpha for blending.
+const float NativeSourceFP16AlphaMode=-1.0;float original_alpha=o.a;
+if(native_raster.z==NativeSourceFP16AlphaMode)o.a=asfloat(asuint(o.a)&0xffffe000);
+#include "native/alpha_surface.hlsli"
+o.a=original_alpha;
+#endif
+return o;}

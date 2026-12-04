@@ -1,0 +1,2 @@
+#include "common.hlsli"
+float4 PS(Varying v):SV_Target {float2 distort=distort_image.Sample(linear_clamp,v.tc).xy;float2 offset=(distort-0.5)*0.05;float3 image=base_image.Sample(linear_clamp,v.tc+offset).rgb;return float4(image,1);}

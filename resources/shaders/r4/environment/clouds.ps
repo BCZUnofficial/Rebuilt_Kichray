@@ -1,0 +1,22 @@
+#include "common.hlsli"
+
+float4 CloudsPS(CloudsOut v) : SV_Target0
+{
+    float4 a = cloud0.Sample(surface0, v.uv0);
+    float4 b = cloud1.Sample(surface1, v.uv1);
+
+    // Объёмное смешивание двух слоёв облаков без пересвета суммы (a + b)
+    float3 cloud_rgb = lerp(a.rgb, (a.rgb + b.rgb) * 0.68, 0.75);
+    float  density   = saturate((a.a + b.a) * 0.5);
+    // Лёгкое внутреннее затенение плотных центров облаков для объёма
+    cloud_rgb *= lerp(1.05, 0.82, density * density);
+
+    float3 final_rgb = v.c.rgb * cloud_rgb;
+    float peak = max(final_rgb.r, max(final_rgb.g, final_rgb.b));
+    if (peak > 1.25)
+    {
+        final_rgb *= (1.25 + (peak - 1.25) / (1.0 + (peak - 1.25) * 0.45)) / peak;
+    }
+
+    return float4(final_rgb, saturate(v.c.a * lerp(0.75, 1.15, density)));
+}

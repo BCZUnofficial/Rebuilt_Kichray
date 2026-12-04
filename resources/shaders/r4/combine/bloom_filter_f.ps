@@ -1,0 +1,11 @@
+#include "common.hlsli"
+
+half4 PS ( v2p I ) : SV_Target
+{
+    half4 t_0 = tex2D(s_bloom, I.tc0);
+    half4 t_1 = tex2D(s_bloom, I.tc1);
+    half4 t_2 = tex2D(s_bloom, I.tc2);
+    half4 t_3 = tex2D(s_bloom, I.tc3);
+
+    return (t_0 + t_1 + t_2 + t_3) * 0.3125h;
+}

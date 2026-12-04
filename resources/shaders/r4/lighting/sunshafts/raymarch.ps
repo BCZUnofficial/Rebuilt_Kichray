@@ -1,0 +1,76 @@
+#include "constants.hlsli"
+
+float CompareShadow(float2 uv, float depth)
+{
+#if SUN_SHAFTS_HARDWARE
+    return solar_depth.SampleCmpLevelZero(shadow_compare, uv, depth);
+#else
+    float4 taps = step(depth, solar_depth.GatherRed(shadow_point, uv));
+    float2 f = frac(uv / limits.x - 0.5);
+    return lerp(lerp(taps.w, taps.z, f.x), lerp(taps.x, taps.y, f.x), f.y);
+#endif
+}
+
+float SunVisibility(float3 p)
+{
+    float r = 0.6 * limits.x;
+    return 0.25 * (CompareShadow(p.xy + float2(-r, -r), p.z) + CompareShadow(p.xy + float2( r, -r), p.z)
+                 + CompareShadow(p.xy + float2(-r,  r), p.z) + CompareShadow(p.xy + float2( r,  r), p.z));
+}
+
+float2 main(float4 raster : SV_Position) : SV_Target
+{
+    int2 pixel = ClampFull(int2(raster.xy));
+    float depth = scene_depth.Load(int3(pixel, 0));
+    if (IsHud(depth)) return 0;
+
+    bool sky = IsSky(depth);
+    float3 endpoint;
+    if (sky)
+    {
+        float2 uv = (float2(pixel) + 0.5) / dimensions.xy;
+        endpoint = float3((uv.x * 2.0 - 1.0) * ray.z, (1.0 - uv.y * 2.0) * ray.w, 1.0) * ray.y;
+    }
+    else
+    {
+        endpoint = scene_position.Load(int3(pixel, 0)).xyz;
+        if (!all(isfinite(endpoint)) || endpoint.z <= 0.0) return 0;
+        endpoint *= min(1.0, ray.y / endpoint.z);
+    }
+    if (endpoint.z <= ray.x) return 0;
+
+    float jitter = frac(52.9829189 * frac(dot(float2(pixel), float2(0.06711056, 0.00583715))));
+    const float samples = SUN_SHAFTS_RAY_SAMPLES;
+
+    float visibility = 0.0;
+    float valid_samples = 0.0;
+    float2 lower = float2(limits.x, limits.x);
+    float2 upper = float2(1.0 - limits.x, 1.0 - limits.x);
+
+    [unroll] for (int sample_index = 0; sample_index < SUN_SHAFTS_RAY_SAMPLES; ++sample_index)
+    {
+        float linear_t = (float(sample_index) + jitter) / samples;
+        float warped_t = lerp(linear_t, linear_t * linear_t, 0.35);
+        float step_weight = lerp(1.0, 2.0 * linear_t, 0.35);
+
+        float3 sample_pos = endpoint * warped_t;
+        if (sample_pos.z > ray.x)
+        {
+            float4 projected = mul(shadow_matrix, float4(sample_pos, 1.0));
+            if (projected.w > 0.000001)
+            {
+                float3 p = projected.xyz / projected.w;
+                if (all(p.xy >= lower) && all(p.xy <= upper) && p.z >= 0.0 && p.z <= 1.0)
+                {
+                    valid_samples += step_weight;
+                    visibility += SunVisibility(p) * step_weight;
+                }
+            }
+        }
+    }
+
+    float ground_mist = lerp(1.22, 0.85, saturate(endpoint.y / max(endpoint.z, 1.0) * 0.8 + 0.5));
+    float metres_per_z = length(endpoint) / endpoint.z;
+    float optical_mass = (exp(-ray.x * metres_per_z / 30.0) - exp(-endpoint.z * metres_per_z / 30.0)) * ground_mist;
+    return float2(visibility, valid_samples) * (sun_color_intensity.w * optical_mass / samples);
+}

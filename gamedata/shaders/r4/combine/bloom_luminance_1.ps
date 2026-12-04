@@ -1,0 +1,30 @@
+#include "common.hlsli"
+
+
+
+
+
+#define	LUMINANCE_BASE		0.0001h
+
+half	luminance	(float2	tc)	{
+	half3	source 	= tex2D(s_image,tc);
+	return 	dot		(source, LUMINANCE_VECTOR*def_hdr );
+}
+
+
+
+
+
+
+half4 	PS		( v2p I )	: SV_Target
+{
+	
+	half4 	final;
+		final.x =	luminance(I.tc0);
+		final.y = 	luminance(I.tc1);
+		final.z = 	luminance(I.tc2);
+		final.w =	luminance(I.tc3);
+
+	
+	return 		final	;
+}

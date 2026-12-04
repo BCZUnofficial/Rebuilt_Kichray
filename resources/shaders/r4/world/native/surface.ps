@@ -1,0 +1,34 @@
+#ifdef NATIVE_EMISSIVE
+float4 main():SV_Target{float4 o=SourcePS((p_flat)0);
+#else
+struct NativeSurfacePixel{float4 hpos:SV_Position;
+#ifdef NATIVE_PORTAL
+float4 c:COLOR0;float fog:FOG;
+#elif defined(NATIVE_LMAP)
+float2 tc0:TEXCOORD0;float2 tc1:TEXCOORD1;float2 tch:TEXCOORD2;float3 tc2:TEXCOORD3;float3 c0:COLOR0;float3 c1:COLOR1;float fog:FOG;
+#elif defined(NATIVE_ENV)
+float2 tc0:TEXCOORD0;float3 tc1:TEXCOORD1;float3 c0:COLOR0;float fog:FOG;
+#else
+float2 tc0:TEXCOORD0;float3 c0:COLOR0;float fog:FOG;
+#endif
+};float4 main(NativeSurfacePixel input):SV_Target{
+#ifdef NATIVE_PORTAL
+float4 o=SourcePS(input.c);
+#else
+v2p v=(v2p)0;v.tc0=input.tc0;
+#ifndef NATIVE_SIMPLE
+v.c0=input.c0;
+#endif
+#ifdef NATIVE_LMAP
+v.tc1=input.tc1;v.tc2=input.tch;v.tc3=input.tc2;v.c1=input.c1;
+#elif defined(NATIVE_ENV)
+v.tc1=input.tc1;
+#endif
+float4 o=SourcePS(v);
+#endif
+#endif
+#include "native/alpha_surface.hlsli"
+#ifdef NATIVE_SURFACE_FOG
+o.rgb=lerp(floor(saturate(fog_color.rgb)*255.0)/255.0,o.rgb,saturate(input.fog));
+#endif
+return o;}
