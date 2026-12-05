@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "WeaponBinoculars.h"
+#include "UIStaticItem.h"
+#include "../RenderBackendSelection.h"
 
 #include "xr_level_controller.h"
 
@@ -81,6 +83,12 @@ void CWeaponBinoculars::OnZoomOut		()
 
 BOOL	CWeaponBinoculars::net_Spawn			(CSE_Abstract* DC)
 {
+	// InitAddons recreates the UI item during spawn. Keep its R4 material alive
+	// so the replacement can acquire the same texture without decoding it again.
+	UIShader scopeDuringSpawn;
+	if (m_UIScope && IsNativeDX11Backend())
+		scopeDuringSpawn = m_UIScope->GetShader();
+
 	m_fRTZoomFactor = m_fScopeZoomFactor;
 	inherited::net_Spawn(DC);
 	return TRUE;
