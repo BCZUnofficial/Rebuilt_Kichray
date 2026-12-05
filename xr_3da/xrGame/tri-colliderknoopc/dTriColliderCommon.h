@@ -1,6 +1,7 @@
 #ifndef D_TRI_COLLIDER_COMMON
 #define D_TRI_COLLIDER_COMMON
 
+#include <cstddef>
 #include "../Level.h"
 #include "../ode_include.h"
 #include "../ExtendedGeom.h"
@@ -12,7 +13,11 @@ extern xr_vector<int>::iterator		I,E,B				;
 
 
 #define CONTACT(Ptr, Stride) ((dContactGeom*) (((byte*)Ptr) + (Stride)))
-#define SURFACE(Ptr, Stride) ((dSurfaceParameters*) (((byte*)Ptr) + (Stride-sizeof(dSurfaceParameters))))
+inline dSurfaceParameters* ContactSurface(dContactGeom* geometry, int byteOffset)
+{
+    char* contact = reinterpret_cast<char*>(geometry) + byteOffset - offsetof(dContact, geom);
+    return &reinterpret_cast<dContact*>(contact)->surface;
+}
 #define NUMC_MASK (0xffff)
 
 #define M_SIN_PI_3		REAL(0.8660254037844386467637231707529362)

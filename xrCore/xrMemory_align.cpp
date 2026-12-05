@@ -20,8 +20,19 @@
 *
 *******************************************************************************/
 
-#define IS_2_POW_N(X)   (((X)&(X-1)) == 0)
+#define IS_2_POW_N(X)   ((X) && (((X)&((X)-1)) == 0))
 #define PTR_SZ          sizeof(void *)
+
+static bool aligned_size(size_t size, size_t mask, size_t gap, size_t& result)
+{
+	const size_t prefix = PTR_SZ + gap;
+	if (mask > size_t(-1) - prefix || size > size_t(-1) - prefix - mask) {
+		errno = ENOMEM;
+		return false;
+	}
+	result = size + prefix + mask;
+	return true;
+}
 
 #ifdef __BORLANDC__
 	typedef _W64 unsigned int  uintptr_t;
@@ -98,6 +109,10 @@ void * __stdcall xr_aligned_offset_malloc(
 		errno = EINVAL;
 		return NULL;
 	}
+	if (offset == size_t(-1)) {
+		errno = EINVAL;
+		return NULL;
+	}
 	if ( offset >= size && offset != 0)
 		size	= offset+1;
 
@@ -106,7 +121,10 @@ void * __stdcall xr_aligned_offset_malloc(
 	/* gap = number of bytes needed to round up offset to align with PTR_SZ*/
 	gap = (0 - offset)&(PTR_SZ -1);
 
-	if ( (ptr =(uintptr_t)malloc(PTR_SZ +gap +align +size)) == (uintptr_t)NULL)
+	size_t required;
+	if (!aligned_size(size, align, gap, required))
+		return NULL;
+	if ( (ptr =(uintptr_t)malloc(required)) == (uintptr_t)NULL)
 		return NULL;
 
 	retptr =((ptr +PTR_SZ +gap +align +offset)&~align)- offset;
@@ -223,9 +241,10 @@ void * __stdcall xr_aligned_offset_realloc(
 	diff = (uintptr_t)memblock - stptr;
 	/* Mov size is min of the size of data available and sizw requested.
 	*/
-	movsz = _msize((void *)stptr) - ((uintptr_t)memblock - stptr);
+	movsz = xr_aligned_msize(memblock);
 	movsz = movsz > size? size: movsz;
-	reqsz = PTR_SZ +gap +align +size;
+	if (!aligned_size(size, align, gap, reqsz))
+		return NULL;
 
 	/* First check if we can expand(reducing or expanding using expand) data
 	* safely, ie no data is lost. eg, reducing alignment and keeping size
@@ -236,7 +255,7 @@ void * __stdcall xr_aligned_offset_realloc(
 	*
 	* If yes, expand and then check if we need to move the data.
 	*/
-	if ((stptr +align +PTR_SZ +gap)<(uintptr_t)memblock)
+	if (align + PTR_SZ + gap < diff)
 	{
 		if ((ptr = (uintptr_t)malloc(reqsz)) == (uintptr_t) NULL)
 			return NULL;
@@ -256,7 +275,7 @@ void * __stdcall xr_aligned_offset_realloc(
 
 
 	if ( ptr == ((uintptr_t)memblock - diff)
-		&& !( ((size_t)memblock + gap +offset) & ~(align) ))
+		&& !( ((size_t)memblock + offset) & align ))
 	{
 		return memblock;
 	}
@@ -303,7 +322,7 @@ void __stdcall xr_aligned_free(void *memblock)
 	free((void *)ptr);
 }
 
-u32 __stdcall xr_aligned_msize(void *memblock)
+size_t __stdcall xr_aligned_msize(void *memblock)
 {
 	uintptr_t ptr;
 
@@ -317,5 +336,5 @@ u32 __stdcall xr_aligned_msize(void *memblock)
 
 	/* ptr is the pointer to the start of memory block*/
 	ptr = *((uintptr_t *)ptr);
-	return	(u32)	_msize	((void *)ptr);
+	return _msize((void *)ptr) - ((uintptr_t)memblock - ptr);
 }

@@ -4,6 +4,13 @@ Texture2D<float> world_depth : register(t0);
 Texture2D<float4> world_normal : register(t1);
 Texture2D<float> raw_visibility : register(t2);
 
+// Unpack visibility and the finite-blocker flag from hbao_evaluate.cs.
+float2 ReadAo(int3 coordinate)
+{
+    uint code = uint(round((1.0 - raw_visibility.Load(coordinate)) * 255.0));
+    return float2(1.0 - float(code >> 1) * (1.0 / 127.0), float(code & 1u));
+}
+
 float main(float4 screen : SV_Position) : SV_Target
 {
     int2 pixel = int2(screen.xy);
@@ -20,7 +27,9 @@ float main(float4 screen : SV_Position) : SV_Target
     float2 edge_scale = float2(0.5/tolerance,5.0/radius);
     float ray_height = n2 > 1e-8 ? dot(float3(ray,1),n) : 1.0;
     float2 tangent_step = n2 > 1e-8 ? scale*n.xy : 0.0;
-    float sum = 4.0*raw_visibility.Load(int3(pixel,0)), total = 4.0;
+    float2 center = ReadAo(int3(pixel,0));
+    float sum = 4.0*center.x, total = 4.0;
+    float support = 0.25*center.y;
 
     const int2 offsets[12] = {int2(-1,0),int2(1,0),int2(0,-1),int2(0,1),
                               int2(-1,-1),int2(1,-1),int2(-1,1),int2(1,1),
@@ -28,19 +37,54 @@ float main(float4 screen : SV_Position) : SV_Target
     [unroll] for (int i=0; i<12; ++i)
     {
         int2 step_xy = offsets[i];
-        uint2 tap = uint2(pixel+step_xy);
-        float other = world_depth.Load(int3(pixel,0),step_xy);
+        // Load offsets must be compile-time constants. Use explicit coordinates.
+        int2 tap_signed = pixel + step_xy;
+        bool inside = all(tap_signed >= 0) && all(tap_signed < int2(ao_raster.xy));
+        int3 tap_coord = int3(inside ? tap_signed : pixel, 0);
+        float other = world_depth.Load(tap_coord);
         float other_z = ViewDepth(other);
         float dz = other_z-z;
         float mismatch = abs(ray_height*dz + dot(float2(step_xy),tangent_step)*other_z);
         float2 t = saturate(float2(mismatch,abs(dz))*edge_scale - float2(0.5,0.75));
         float2 keep = 1.0 - t*t*(3.0-2.0*t);
         float w = (i<4 ? 2.0 : (i<8 ? 1.0 : 0.65)) * keep.x*keep.y;
-        // Out-of-raster Load is well defined in D3D11. Mask its weight so
-        // the very-near clip value returned there cannot influence the image.
-        w = all(tap < uint2(ao_raster.xy)) && other < 1.0 ? w : 0.0;
-        sum += w * raw_visibility.Load(int3(pixel,0),step_xy);
+        // Out-of-raster taps and sky (other >= 1.0) carry no weight so the
+        // clamped/sky value cannot bleed into the result.
+        w = (inside && other < 1.0) ? w : 0.0;
+        float2 sample_value = ReadAo(tap_coord);
+        sum += w * sample_value.x;
+        support += 0.06*w*sample_value.y;
         total += w;
     }
-    return sum/total;
+
+    // Sample both sides of the receiving surface. Device depth is affine on
+    // a plane, so the pair's second difference rejects silhouettes and creases.
+    const int2 pair_offsets[12] = {
+        int2(3,2),  int2(-2,3),  int2(7,-2),  int2(2,7),
+        int2(7,6),  int2(-6,7),  int2(3,12),  int2(-12,3),
+        int2(13,9), int2(-9,13), int2(18,-4), int2(4,18)
+    };
+    float reach = clamp(radius / (abs(scale.x) * z) * 0.004, 0.22, 1.8);
+    float depth_to_metres = z * z / abs(ao_params.y);
+    float local = sum / total;
+    [loop] for (int j=0; j<12; ++j)
+    {
+        int2 offset = int2(round(float2(pair_offsets[j]) * reach));
+        int2 a = pixel + offset, b = pixel - offset;
+        if (!InsideRaster(a) || !InsideRaster(b)) continue;
+        float za = world_depth.Load(int3(a,0)), zb = world_depth.Load(int3(b,0));
+        if (za >= 1.0 || zb >= 1.0) continue;
+        float curvature = abs((za-raw) + (zb-raw)) * depth_to_metres;
+        float depth_span = max(abs(za-raw), abs(zb-raw)) * depth_to_metres;
+        float coplanar = (1.0 - smoothstep(0.003*radius,0.023*radius,curvature)) *
+                         (1.0 - smoothstep(0.09*radius,0.30*radius,depth_span));
+        float weight = 2.8 * coplanar;
+        float2 first = ReadAo(int3(a,0)), second = ReadAo(int3(b,0));
+        support += coplanar * (first.y + second.y);
+        sum += weight * (first.x + second.x);
+        total += 2.0 * weight;
+    }
+    // Four stable ray directions suffice at a solid corner. Only broaden the
+    // estimate where the receiving plane sees a finite blocker in this region.
+    return lerp(local, sum / total, smoothstep(0.0,1.3,support));
 }

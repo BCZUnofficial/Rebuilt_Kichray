@@ -2,7 +2,9 @@
 #define PSystemH
 #pragma once
 
-#ifdef XR_PARTICLES_EXPORTS
+#if defined(KR_STATIC_SERVICES)
+# define PARTICLES_API
+#elif defined(XR_PARTICLES_EXPORTS)
 	#define PARTICLES_API __declspec(dllexport)
 #else
 	#define PARTICLES_API __declspec(dllimport)

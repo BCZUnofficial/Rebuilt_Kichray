@@ -1,7 +1,7 @@
 #pragma once
 
 // Shared by the engine and renderer DLLs, including pure CPU translation units.
-#if defined(XRCORE_STATIC)
+#if defined(XRCORE_STATIC) || defined(KR_STATIC_SERVICES)
 # define XR_CPU_TASK_API
 #elif defined(XRCORE_EXPORTS)
 # define XR_CPU_TASK_API __declspec(dllexport)

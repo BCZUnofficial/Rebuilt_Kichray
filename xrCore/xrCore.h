@@ -139,7 +139,11 @@
 #else
 	#define ALIGN(a)		__declspec(align(a))
 	#include <sys\utime.h>
+	#ifdef KR_STATIC_SERVICES
+	#define MODULE_NAME NULL
+	#else
 	#define MODULE_NAME 	"xrCore.dll"
+	#endif
 #endif
 
 
@@ -175,7 +179,7 @@
 #pragma warning (disable : 4100 )		// unreferenced formal parameter
 
 // Our headers
-#ifdef XRCORE_STATIC
+#if defined(XRCORE_STATIC) || defined(KR_STATIC_SERVICES)
 #	define XRCORE_API
 #else
 #	ifdef XRCORE_EXPORTS

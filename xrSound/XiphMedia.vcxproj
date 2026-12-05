@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{7D7339DB-8658-41BD-BE5D-D8BD132AB101}</ProjectGuid>
+    <ProjectName>XiphMedia</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <Import Project="$(SolutionDir)Common.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>v142</PlatformToolset>
+    <XiphDir>$(SolutionDir)..\Donors\OGSR-Engine-main\3rd_party\Src\Xiph\</XiphDir>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(xrLibDir)</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(XiphDir)libogg\include;$(XiphDir)libvorbis\include;$(XiphDir)libtheora\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="$(XiphDir)libogg\src\bitwise.c"><ObjectFileName>$(IntDir)libogg_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libogg\src\framing.c"><ObjectFileName>$(IntDir)libogg_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\analyze.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\apiwrapper.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\bitpack.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\decapiwrapper.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\decinfo.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\decode.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\dequant.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\encapiwrapper.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\encfrag.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\encinfo.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\encode.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\enquant.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\fdct.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\fragment.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\huffdec.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\huffenc.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\idct.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\info.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\internal.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\mathops.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\mcenc.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\quant.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\rate.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\state.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\tokenize.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\mmxencfrag.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\mmxfrag.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\mmxidct.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\mmxstate.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\x86enc.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libtheora\lib\x86_vc\x86state.c"><ObjectFileName>$(IntDir)libtheora_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\analysis.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\bitrate.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\block.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\codebook.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\envelope.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\floor0.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\floor1.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\info.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\lookup.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\lpc.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\lsp.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\mapping0.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\mdct.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\psy.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\registry.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\res0.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\sharedbook.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\smallft.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\synthesis.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\vorbisenc.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\window.c"><ObjectFileName>$(IntDir)libvorbis_static-%(Filename).obj</ObjectFileName></ClCompile>
+    <ClCompile Include="$(XiphDir)libvorbis\lib\vorbisfile.c"><ObjectFileName>$(IntDir)libvorbisfile_static-%(Filename).obj</ObjectFileName></ClCompile>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

@@ -3,7 +3,9 @@
 
 #include "xrdebug.h"
 
+#ifndef _WIN64
 #include "dxerr9.h"
+#endif
 
 #pragma warning(push)
 #pragma warning(disable:4995)
@@ -21,6 +23,8 @@ extern bool shared_str_initialized;
     #	define DEBUG_INVOKE	DebugBreak()
         static BOOL			bException	= TRUE;
     #   define USE_BUG_TRAP
+#elif defined(_WIN64)
+    #define DEBUG_INVOKE DebugBreak()
 #else
     #   define USE_BUG_TRAP
     #	define DEBUG_INVOKE	__asm int 3
@@ -111,8 +115,13 @@ void update_clipboard	(const char *string)
 }
 
 extern void BuildStackTrace();
+#ifdef _WIN64
+extern thread_local char g_stackTrace[64][512];
+extern thread_local int g_stackTraceCount;
+#else
 extern char g_stackTrace[100][4096];
-extern int	g_stackTraceCount;
+extern int g_stackTraceCount;
+#endif
 
 void LogStackTrace	(LPCSTR header)
 {
@@ -290,13 +299,13 @@ LPCSTR xrDebug::error2string	(long code)
 	LPCSTR				result	= 0;
 	static	string1024	desc_storage;
 
-#ifdef _M_AMD64
-#else
+#ifndef _M_AMD64
 	result				= DXGetErrorDescription9	(code);
 #endif
 	if (0==result) 
 	{
-		FormatMessage	(FORMAT_MESSAGE_FROM_SYSTEM,0,code,0,desc_storage,sizeof(desc_storage)-1,0);
+		desc_storage[0] = 0;
+		FormatMessage	(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,0,code,0,desc_storage,sizeof(desc_storage)-1,0);
 		result			= desc_storage;
 	}
 	return		result	;
@@ -355,16 +364,16 @@ int out_of_memory_handler	(size_t size)
 {
 	Memory.mem_compact		();
 #ifndef _EDITOR
-	u32						crt_heap		= mem_usage_impl((HANDLE)_get_heap_handle(),0,0);
+	size_t					crt_heap		= mem_usage_impl((HANDLE)_get_heap_handle(),0,0);
 #else // _EDITOR
-	u32						crt_heap		= 0;
+	size_t					crt_heap		= 0;
 #endif // _EDITOR
-	u32						process_heap	= mem_usage_impl(GetProcessHeap(),0,0);
-	int						eco_strings		= (int)g_pStringContainer->stat_economy			();
-	int						eco_smem		= (int)g_pSharedMemoryContainer->stat_economy	();
-	Msg						("* [x-ray]: crt heap[%d K], process heap[%d K]",crt_heap/1024,process_heap/1024);
+	size_t					process_heap	= mem_usage_impl(GetProcessHeap(),0,0);
+	int						eco_strings		= (g_pStringContainer ? (int)g_pStringContainer->stat_economy() : 0);
+	int						eco_smem		= (g_pSharedMemoryContainer ? (int)g_pSharedMemoryContainer->stat_economy() : 0);
+	Msg						("* [x-ray]: crt heap[%zu K], process heap[%zu K]",crt_heap/1024,process_heap/1024);
 	Msg						("* [x-ray]: economy: strings[%d K], smem[%d K]",eco_strings/1024,eco_smem);
-	Debug.fatal				(DEBUG_INFO,"Out of memory. Memory request: %d K",size/1024);
+	Debug.fatal				(DEBUG_INFO,"Out of memory. Memory request: %zu K",size/1024);
 	return					1;
 }
 
@@ -456,7 +465,36 @@ extern "C" BOOL __stdcall SetCrashHandlerFilter ( PFNCHFILTFN pFn );
 
 static UnhandledExceptionFilterType	*previous_filter = 0;
 
-#ifdef USE_OWN_MINI_DUMP
+#if defined(USE_OWN_MINI_DUMP) && defined(_WIN64)
+bool WriteCoreMiniDump(HANDLE file, EXCEPTION_POINTERS* exception);
+static void save_mini_dump(EXCEPTION_POINTERS* exception)
+{
+    char name[96], path[MAX_PATH];
+    SYSTEMTIME time;
+    GetSystemTime(&time);
+    sprintf_s(name, "xrCore-%04u%02u%02u-%02u%02u%02u-%u-%u.mdmp",
+        time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond,
+        GetCurrentProcessId(), GetCurrentThreadId());
+    const char* log = log_name();
+    const char* slash = strrchr(log, '\\');
+    const char* alternate = strrchr(log, '/');
+    if (!slash || (alternate && alternate > slash)) slash = alternate;
+    int count = _snprintf_s(path, _TRUNCATE, "%.*s%s", slash ? int(slash + 1 - log) : 0, log, name);
+    HANDLE file = INVALID_HANDLE_VALUE;
+    if (count >= 0)
+        file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE && slash) {
+        strcpy_s(path, name);
+        file = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    }
+    if (file != INVALID_HANDLE_VALUE) {
+        bool written = WriteCoreMiniDump(file, exception);
+        CloseHandle(file);
+        if (!written)
+            DeleteFileA(path);
+    }
+}
+#elif defined(USE_OWN_MINI_DUMP)
 typedef BOOL (WINAPI *MINIDUMPWRITEDUMP)(HANDLE hProcess, DWORD dwPid, HANDLE hFile, MINIDUMP_TYPE DumpType,
 										 CONST PMINIDUMP_EXCEPTION_INFORMATION ExceptionParam,
 										 CONST PMINIDUMP_USER_STREAM_INFORMATION UserStreamParam,
@@ -574,6 +612,21 @@ void save_mini_dump			(_EXCEPTION_POINTERS *pExceptionInfo)
 }
 #endif // USE_OWN_MINI_DUMP
 
+#ifdef _WIN64
+LONG WINAPI UnhandledFilter(EXCEPTION_POINTERS* exception)
+{
+    save_mini_dump(exception);
+    if (shared_str_initialized && LogFile) {
+        Msg("Unhandled exception 0x%08lX at %p", exception->ExceptionRecord->ExceptionCode,
+            exception->ExceptionRecord->ExceptionAddress);
+        BuildStackTrace(exception);
+        for (int i = 0; i < g_stackTraceCount; ++i)
+            Msg("%s", g_stackTrace[i]);
+        FlushLog();
+    }
+    return previous_filter ? previous_filter(exception) : EXCEPTION_EXECUTE_HANDLER;
+}
+#else
 void format_message	(LPSTR buffer, const u32 &buffer_size)
 {
     LPVOID		message;
@@ -665,6 +718,7 @@ LONG WINAPI UnhandledFilter	(_EXCEPTION_POINTERS *pExceptionInfo)
 	return					(EXCEPTION_CONTINUE_SEARCH) ;
 }
 #endif
+#endif
 
 //////////////////////////////////////////////////////////////////////
 #ifdef M_BORLAND
@@ -689,7 +743,7 @@ LONG WINAPI UnhandledFilter	(_EXCEPTION_POINTERS *pExceptionInfo)
     _CRTIMP int		__cdecl _set_new_mode( int );
     //_CRTIMP _PNH	__cdecl _set_new_handler( _PNH );
 
-#ifndef USE_BUG_TRAP
+#if !defined(USE_BUG_TRAP) && !defined(_WIN64)
 	void _terminate		()
 	{
 		if (strstr(GetCommandLine(),"-silent_error_mode"))
@@ -737,7 +791,7 @@ LONG WINAPI UnhandledFilter	(_EXCEPTION_POINTERS *pExceptionInfo)
 	{
 #ifdef USE_BUG_TRAP
 		BT_SetTerminate					();
-#else // USE_BUG_TRAP
+#elif !defined(_WIN64)
 		std::set_terminate				(_terminate);
 #endif // USE_BUG_TRAP
 	}
@@ -859,6 +913,73 @@ LONG WINAPI UnhandledFilter	(_EXCEPTION_POINTERS *pExceptionInfo)
 		handler_base					("termination with exit code 3");
 	}
 
+#ifdef _WIN64
+    void CloseCoreSymbols();
+
+    namespace {
+    struct SignalHook {
+        int number;
+        void (__cdecl *handler)(int);
+        void (__cdecl *previous)(int);
+    };
+    SignalHook signals[] = {
+        {SIGABRT, abort_handler}, {SIGABRT_COMPAT, abort_handler},
+        {SIGFPE, floating_point_handler}, {SIGILL, illegal_instruction_handler},
+        {SIGINT, SIG_DFL}, {SIGTERM, termination_handler}
+    };
+    bool filter_installed;
+    unsigned previous_abort_behavior;
+    _invalid_parameter_handler previous_invalid;
+    _purecall_handler previous_purecall;
+    _PNH previous_new;
+    int previous_new_mode;
+    }
+
+    void xrDebug::_initialize(const bool &dedicated)
+    {
+        if (filter_installed)
+            return;
+        previous_filter = SetUnhandledExceptionFilter(UnhandledFilter);
+        previous_abort_behavior = _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+        previous_invalid = _set_invalid_parameter_handler(invalid_parameter_handler);
+        previous_purecall = _set_purecall_handler(pure_call_handler);
+        previous_new = _set_new_handler(out_of_memory_handler);
+        previous_new_mode = _set_new_mode(1);
+        for (SignalHook& hook : signals)
+            hook.previous = signal(hook.number, hook.handler);
+        filter_installed = true;
+    }
+
+    void xrDebug::_destroy()
+    {
+        if (filter_installed) {
+            // SIGABRT_COMPAT may alias the SIGABRT action inside the CRT.
+            for (size_t i = _countof(signals); i != 0; --i) {
+                SignalHook& hook = signals[i - 1];
+                if (hook.previous != SIG_ERR) {
+                    const auto current = signal(hook.number, hook.previous);
+                    if (current != SIG_ERR && current != hook.handler)
+                        signal(hook.number, current);
+                }
+            }
+            if (_query_new_handler() == out_of_memory_handler)
+                _set_new_handler(previous_new);
+            if (_query_new_mode() == 1)
+                _set_new_mode(previous_new_mode);
+            if (_get_purecall_handler() == pure_call_handler)
+                _set_purecall_handler(previous_purecall);
+            if (_get_invalid_parameter_handler() == invalid_parameter_handler)
+                _set_invalid_parameter_handler(previous_invalid);
+            _set_abort_behavior(previous_abort_behavior, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+            LPTOP_LEVEL_EXCEPTION_FILTER current = SetUnhandledExceptionFilter(previous_filter);
+            if (current != UnhandledFilter)
+                SetUnhandledExceptionFilter(current);
+            previous_filter = NULL;
+            filter_installed = false;
+        }
+        CloseCoreSymbols();
+    }
+#else
     void	xrDebug::_initialize		(const bool &dedicated)
     {
 		debug_on_thread_spawn			();
@@ -902,4 +1023,5 @@ LONG WINAPI UnhandledFilter	(_EXCEPTION_POINTERS *pExceptionInfo)
 		std::terminate		();
 #endif // 0
 	}
+#endif
 #endif

@@ -79,8 +79,8 @@ extern	int		g_sv_Client_Reconnect_Time;
 		int		g_dwEventDelay			= 0	;
 
 void XRNETSERVER_API DumpNetCompressorStats	(bool brief);
-BOOL XRNETSERVER_API g_net_compressor_enabled;
-BOOL XRNETSERVER_API g_net_compressor_gather_stats;
+extern XRNETSERVER_API BOOL g_net_compressor_enabled;
+extern XRNETSERVER_API BOOL g_net_compressor_gather_stats;
 
 class CCC_Restart : public IConsole_Command {
 public:

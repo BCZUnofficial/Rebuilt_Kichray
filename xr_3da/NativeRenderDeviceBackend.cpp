@@ -365,7 +365,7 @@ public:
 };
 }
 
-IRenderDeviceBackend& GetNativeDX11Backend() { static NativeRenderDeviceBackend backend; return backend; }
+IRenderDeviceBackend& XR_R4_ENTRY(GetNativeDX11Backend)() { static NativeRenderDeviceBackend backend; return backend; }
 NativeDeviceDX11& NativeDevice() { return device; }
 RenderBackendStatistics& NativeStatisticsDX11() { return statistics; }
 const Fmatrix& NativeViewMatrixDX11() { return currentView; }

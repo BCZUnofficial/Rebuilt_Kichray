@@ -48,6 +48,13 @@ protected:
 	SCRIPTS_TO_RUN					m_scripts_to_run;
 	shared_str						m_name;
 
+#ifdef _WIN64
+private:
+    shared_str m_startup_scripts;
+public:
+    const shared_str& startup_scripts() const { return m_startup_scripts; }
+#endif
+
 protected:
 	u32								m_iterator;				// Oles: iterative update
 

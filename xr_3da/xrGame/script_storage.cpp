@@ -120,6 +120,26 @@ void CScriptStorage::reinit	()
 		Msg					("! ERROR : Cannot initialize script virtual machine!");
 		return;
 	}
+#ifdef _WIN64
+	// LuaJIT 2.x library initializers run as Lua functions and return their tables.
+	const luaL_Reg libraries[] = {
+		{"", luaopen_base}, {LUA_TABLIBNAME, luaopen_table}, {LUA_STRLIBNAME, luaopen_string},
+		{LUA_MATHLIBNAME, luaopen_math}, {LUA_JITLIBNAME, luaopen_jit},
+#ifdef DEBUG
+		{LUA_DBLIBNAME, luaopen_debug},
+#endif
+	};
+	for (const luaL_Reg& library : libraries) {
+		lua_pushcfunction(lua(), library.func);
+		lua_pushstring(lua(), library.name);
+		lua_call(lua(), 1, 0);
+	}
+	if (strstr(Core.Params, "-nojit")) {
+		luaJIT_setmode(lua(), 0, LUAJIT_MODE_ENGINE | LUAJIT_MODE_OFF);
+		lua_pushnil(lua());
+		lua_setglobal(lua(), LUA_JITLIBNAME);
+	}
+#else
 	// initialize lua standard library functions 
 	luaopen_base			(lua()); 
 	luaopen_table			(lua());
@@ -143,6 +163,7 @@ void CScriptStorage::reinit	()
 	}
 #endif
 
+#endif // _WIN64
 	if (strstr(Core.Params,"-_g"))
 		file_header			= file_header_new;
 	else
@@ -318,9 +339,11 @@ bool CScriptStorage::load_buffer	(lua_State *L, LPCSTR caBuffer, size_t tSize, L
 			return		(false);
 		sprintf_s			(insert,header,caNameSpaceName,a,b);
 		u32				str_len = xr_strlen(insert);
-		LPSTR			script = xr_alloc<char>(str_len + tSize);
-		strcpy			(script,insert);
-		CopyMemory	(script + str_len,caBuffer,u32(tSize));
+		if (tSize > size_t(-1) - str_len) return false;
+		LPSTR script = xr_alloc<char>(str_len + tSize);
+		if (!script) return false;
+		CopyMemory(script, insert, str_len);
+		CopyMemory(script + str_len, caBuffer, tSize);
 //		try 
 		{
 			l_iErrorCode= luaL_loadbuffer(L,script,tSize + str_len,caScriptName);

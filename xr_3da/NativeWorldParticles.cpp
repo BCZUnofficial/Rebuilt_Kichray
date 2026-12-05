@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#ifdef KR_STATIC_GAME
+#include "NativeRenderStatic.h"
+#endif
 #include "NativeWorldParticles.h"
 #include "NativeWorldScene.h"
 #include "NativeParticleLibrary.h"

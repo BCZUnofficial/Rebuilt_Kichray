@@ -3,7 +3,9 @@
 #pragma once
 
 
-#ifdef XRXMLPARSER_EXPORTS
+#if defined(KR_STATIC_SERVICES)
+# define XRXMLPARSER_API
+#elif defined(XRXMLPARSER_EXPORTS)
 	#define XRXMLPARSER_API __declspec(dllexport)
 #else
 	#define XRXMLPARSER_API __declspec(dllimport)

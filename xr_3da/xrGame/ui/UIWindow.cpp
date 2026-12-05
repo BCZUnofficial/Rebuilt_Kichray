@@ -7,7 +7,14 @@
 #include "../UICursor.h"
 #include "../MainMenu.h"
 
-poolSS< _12b, 128>	ui_allocator;
+poolSS< UIListNodeStorage, 128>	ui_allocator;
+
+#ifdef KR_STATIC_GAME
+void ClearGameWindowPool()
+{
+    ui_allocator.clear();
+}
+#endif
 
 //#define LOG_ALL_WNDS
 #ifdef LOG_ALL_WNDS

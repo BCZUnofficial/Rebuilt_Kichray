@@ -3072,6 +3072,9 @@
     <ClInclude Include="alife_switch_manager_inline.h">
       <Filter>AI\ALife\update_manager\switch_manager</Filter>
     </ClInclude>
+    <ClInclude Include="saved_game_data.h">
+      <Filter>AI\ALife\saved_game_wrapper</Filter>
+    </ClInclude>
     <ClInclude Include="saved_game_wrapper.h">
       <Filter>AI\ALife\saved_game_wrapper</Filter>
     </ClInclude>
@@ -6689,6 +6692,9 @@
     <ClCompile Include="sight_manager.cpp">
       <Filter>AI\AComponents\SightManager</Filter>
     </ClCompile>
+    <ClCompile Include="ai_object_location.cpp">
+      <Filter>AI\ANavigation\ObjectLocation</Filter>
+    </ClCompile>
     <ClCompile Include="sight_action.cpp">
       <Filter>AI\AComponents\SightManager\sight_action</Filter>
     </ClCompile>
@@ -6937,6 +6943,9 @@
     </ClCompile>
     <ClCompile Include="alife_switch_manager.cpp">
       <Filter>AI\ALife\update_manager\switch_manager</Filter>
+    </ClCompile>
+    <ClCompile Include="saved_game_data.cpp">
+      <Filter>AI\ALife\saved_game_wrapper</Filter>
     </ClCompile>
     <ClCompile Include="saved_game_wrapper.cpp">
       <Filter>AI\ALife\saved_game_wrapper</Filter>

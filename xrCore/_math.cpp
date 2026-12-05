@@ -14,37 +14,25 @@ XRCORE_API	Dmatrix			Didentity;
 XRCORE_API	CRandom			Random;
 
 #ifdef _M_AMD64
-u16			getFPUsw()		{ return 0;	}
+#include <xmmintrin.h>
+#include "xrThreadCOM.h"
 
-namespace	FPU 
+namespace FPU
 {
-	XRCORE_API void 	m24		(void)	{
-		_control87	( _PC_24,   MCW_PC );
-		_control87	( _RC_CHOP, MCW_RC );
-	}
-	XRCORE_API void 	m24r	(void)	{
-		_control87	( _PC_24,   MCW_PC );
-		_control87	( _RC_NEAR, MCW_RC );
-	}
-	XRCORE_API void 	m53		(void)	{
-		_control87	( _PC_53,   MCW_PC );
-		_control87	( _RC_CHOP, MCW_RC );
-	}
-	XRCORE_API void 	m53r	(void)	{
-		_control87	( _PC_53,   MCW_PC );
-		_control87	( _RC_NEAR, MCW_RC );
-	}
-	XRCORE_API void 	m64		(void)	{
-		_control87	( _PC_64,   MCW_PC );
-		_control87	( _RC_CHOP, MCW_RC );
-	}
-	XRCORE_API void 	m64r	(void)	{
-		_control87	( _PC_64,   MCW_PC );
-		_control87	( _RC_NEAR, MCW_RC );
-	}
+    // SSE precision follows the operand type. MXCSR selects rounding.
+    XRCORE_API void m24()  { _MM_SET_ROUNDING_MODE(_MM_ROUND_TOWARD_ZERO); }
+    XRCORE_API void m24r() { _MM_SET_ROUNDING_MODE(_MM_ROUND_NEAREST); }
+    XRCORE_API void m53()  { m24(); }
+    XRCORE_API void m53r() { m24r(); }
+    XRCORE_API void m64()  { m24(); }
+    XRCORE_API void m64r() { m24r(); }
 
-	void		initialize		()				{}
-};
+    void initialize()
+    {
+        m24r();
+        ::Random.seed(u32(CPU::GetCLK()));
+    }
+}
 #else
 u16 getFPUsw() 
 {
@@ -217,7 +205,9 @@ namespace CPU
 		// Keep zero for clients compiled with the old inline CTimer implementation.
 		qpc_overhead = 0;
 
+#ifndef _M_AMD64
 		_control87(_PC_64, MCW_PC);
+#endif
 		clk_per_second = LegacyTscFrequency();
 		clk_per_milisec = clk_per_second / 1000;
 		clk_per_microsec = clk_per_second / 1000000;
@@ -308,14 +298,14 @@ struct THREAD_NAME	{
 };
 void	thread_name	(const char* name)
 {
-	THREAD_NAME		tn;
+	THREAD_NAME		tn = {};
 	tn.dwType		= 0x1000;
 	tn.szName		= name;
 	tn.dwThreadID	= DWORD(-1);
 	tn.dwFlags		= 0;
 	__try
 	{
-		RaiseException(0x406D1388,0,sizeof(tn)/sizeof(DWORD),(DWORD*)&tn);
+		RaiseException(0x406D1388,0,sizeof(tn)/sizeof(ULONG_PTR),reinterpret_cast<const ULONG_PTR*>(&tn));
 	}
 	__except(EXCEPTION_CONTINUE_EXECUTION)
 	{
@@ -330,6 +320,9 @@ struct	THREAD_STARTUP
 	void*		args	;
 };
 void	__cdecl			thread_entry	(void*	_params )	{
+	#ifdef _M_AMD64
+	xrThreadCOM com;
+#endif
 	// initialize
 	THREAD_STARTUP*		startup	= (THREAD_STARTUP*)_params	;
 	thread_name			(startup->name);

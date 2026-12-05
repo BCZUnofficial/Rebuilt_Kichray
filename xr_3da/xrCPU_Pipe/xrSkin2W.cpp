@@ -1,7 +1,9 @@
 #include "stdafx.h"
 #pragma hdrstop
 
-#ifdef _EDITOR
+#if defined(_M_X64)
+	#include "../SkinningTypes.h"
+#elif defined(_EDITOR)
 #include "skeletonX.h"
 #include "skeletoncustom.h"
 #else
@@ -31,9 +33,7 @@ void __stdcall xrSkin2W_x86(vertRender*		D,
 							CBoneInstance*	Bones) 
 {
 	// Prepare
-	int U_Count			= vCount;
-	vertBoned2W*	V	= S;
-	vertBoned2W*	E	= V+U_Count;
+	vertBoned2W*	E	= S+vCount;
 	Fvector			P0,N0,P1,N1;
 
 	// NON-Unrolled loop

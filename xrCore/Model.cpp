@@ -56,11 +56,11 @@ PPM_CONTEXT
     WORD SummFreq;                          //  number of symbols minus 1
     struct STATE {                          // 2. sizeof(WORD) > sizeof(BYTE)
         BYTE Symbol, Freq;                  // 3. contexts example:
-        PPM_CONTEXT* Successor;             // MaxOrder:
+        ArenaRef<PPM_CONTEXT> Successor;    // MaxOrder:
     };
 
-    STATE _PACK_ATTR*       Stats;          //  ABCD    context
-    PPM_CONTEXT*            Suffix;         //   BCD    suffix
+    ArenaRef<STATE>         Stats;          //  ABCD    context
+    ArenaRef<PPM_CONTEXT>   Suffix;         //   BCD    suffix
     
     inline void             encodeBinSymbol(int symbol);//   BCDE   successor
     inline void             encodeSymbol1(int symbol);// other orders:
@@ -82,6 +82,8 @@ PPM_CONTEXT
 };
 PPM_CONTEXT _PACK_ATTR* MaxContext;
 #pragma pack()
+static_assert(sizeof(PPM_CONTEXT) == UNIT_SIZE && sizeof(PPM_CONTEXT::STATE) * 2 == UNIT_SIZE,
+              "PPMd contexts and state pairs must fit an arena unit");
 
 static BYTE NS2BSIndx[256], QTable[260];    // constants
 static PPM_CONTEXT::STATE* FoundState;      // found next state transition
@@ -268,7 +270,7 @@ PPM_CONTEXT* PPM_CONTEXT::cutOff(int Order)
     int i, tmp;
     STATE* p;
     if ( !NumStats ) {
-        if ((BYTE*) (p=&oneState())->Successor >= UnitsStart) {
+        if ((BYTE*) static_cast<PPM_CONTEXT*>((p=&oneState())->Successor) >= UnitsStart) {
             if (Order < MaxOrder)           P_CALL(cutOff);
             else                            p->Successor=NULL;
             if (!p->Successor && Order > O_BOUND)
@@ -281,7 +283,7 @@ REMOVE:     SpecialFreeUnit(this);          return NULL;
     PrefetchData(Stats);
     Stats = (STATE*) MoveUnitsUp(Stats,tmp=(NumStats+2) >> 1);
     for (p=Stats+(i=NumStats);p >= Stats;p--)
-            if ((BYTE*) p->Successor < UnitsStart) {
+            if ((BYTE*) static_cast<PPM_CONTEXT*>(p->Successor) < UnitsStart) {
                 p->Successor=NULL;          SWAP(*p,Stats[i--]);
             } else if (Order < MaxOrder)    P_CALL(cutOff);
             else                            p->Successor=NULL;
@@ -301,7 +303,7 @@ PPM_CONTEXT* PPM_CONTEXT::removeBinConts(int Order)
     STATE* p;
     if ( !NumStats ) {
         p=&oneState();
-        if ((BYTE*) p->Successor >= UnitsStart && Order < MaxOrder)
+        if ((BYTE*) static_cast<PPM_CONTEXT*>(p->Successor) >= UnitsStart && Order < MaxOrder)
                 P_CALL(removeBinConts);
         else                                p->Successor=NULL;
         if (!p->Successor && (!Suffix->NumStats || Suffix->Flags == 0xFF)) {
@@ -310,7 +312,7 @@ PPM_CONTEXT* PPM_CONTEXT::removeBinConts(int Order)
     }
     PrefetchData(Stats);
     for (p=Stats+NumStats;p >= Stats;p--)
-            if ((BYTE*) p->Successor >= UnitsStart && Order < MaxOrder)
+            if ((BYTE*) static_cast<PPM_CONTEXT*>(p->Successor) >= UnitsStart && Order < MaxOrder)
                     P_CALL(removeBinConts);
             else                            p->Successor=NULL;
     return this;
@@ -726,7 +728,7 @@ inline void PPM_CONTEXT::update2(STATE* p)
 }
 inline SEE2_CONTEXT* PPM_CONTEXT::makeEscFreq2() const
 {
-    BYTE* pb=(BYTE*) Stats;                 UINT t=2*NumStats;
+    BYTE* pb=(BYTE*) static_cast<STATE*>(Stats);                 UINT t=2*NumStats;
     PrefetchData(pb);                       PrefetchData(pb+t);
     PrefetchData(pb += 2*t);                PrefetchData(pb+t);
     SEE2_CONTEXT* psee2c;
@@ -831,7 +833,7 @@ void _STDCALL EncodeFile(_PPMD_FILE* EncodedFile,_PPMD_FILE* DecodedFile,
             rcEncodeSymbol();
         }
         
-        if (!OrderFall && (BYTE*) FoundState->Successor >= UnitsStart)
+        if (!OrderFall && (BYTE*) static_cast<PPM_CONTEXT*>(FoundState->Successor) >= UnitsStart)
         {
             PrefetchData(MaxContext=FoundState->Successor);
         }
@@ -886,7 +888,7 @@ void _STDCALL DecodeFile(_PPMD_FILE* DecodedFile,_PPMD_FILE* EncodedFile,
             rcRemoveSubrange();
         }
         _PPMD_D_PUTC(FoundState->Symbol,DecodedFile);
-        if (!OrderFall && (BYTE*) FoundState->Successor >= UnitsStart)
+        if (!OrderFall && (BYTE*) static_cast<PPM_CONTEXT*>(FoundState->Successor) >= UnitsStart)
         {
             PrefetchData(MaxContext=FoundState->Successor);
         }

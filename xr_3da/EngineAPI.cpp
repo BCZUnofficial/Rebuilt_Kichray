@@ -13,6 +13,16 @@
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
+#ifdef KR_STATIC_GAME
+extern "C" {
+    Factory_Create xrFactory_Create;
+    Factory_Destroy xrFactory_Destroy;
+    IRender_Light* __cdecl xrViewEntityTorch();
+    void __cdecl xrGameAttach();
+    void __cdecl xrGameDetach();
+}
+#endif
+
 namespace
 {
     using ViewTorchQuery = IRender_Light* (__cdecl*)();
@@ -49,11 +59,16 @@ void CEngineAPI::Initialize(void)
 	renderer_r2_fallback = false;
 	//////////////////////////////////////////////////////////////////////////
 	// render
+#ifdef KR_STATIC_GAME
+    R_ASSERT2(IsNativeDX11Backend(), "The linked game requires the R4 backend.");
+#else
 	if (IsNativeDX11Backend())
+#endif
 	{
 		InitializeNativeRenderInterface();
 		NativeRenderInitializeConsole();
 	}
+#ifndef KR_STATIC_GAME
 	else
 	{
 	LPCSTR			r1_name	= "xrRender_R1.dll";
@@ -86,8 +101,16 @@ void CEngineAPI::Initialize(void)
 	}
 
 	}
+#endif
 	// game	
 	{
+#ifdef KR_STATIC_GAME
+        xrGameAttach();
+        pCreate = xrFactory_Create;
+        pDestroy = xrFactory_Destroy;
+        view_torch_query = xrViewEntityTorch;
+        Msg("* Game factory bound: linked xrGame");
+#else
 		LPCSTR			g_name	= "xrGame.dll";
 		Log				("Loading DLL:",g_name);
 		hGame			= LoadLibrary	(g_name);
@@ -96,6 +119,7 @@ void CEngineAPI::Initialize(void)
 		pCreate			= (Factory_Create*)		GetProcAddress(hGame,"xrFactory_Create"		);	R_ASSERT(pCreate);
 		pDestroy		= (Factory_Destroy*)	GetProcAddress(hGame,"xrFactory_Destroy"	);	R_ASSERT(pDestroy);
         view_torch_query = reinterpret_cast<ViewTorchQuery>(GetProcAddress(hGame,"xrViewEntityTorch"));
+#endif
 	}
 
 	//////////////////////////////////////////////////////////////////////////
@@ -116,7 +140,11 @@ void CEngineAPI::Initialize(void)
 void CEngineAPI::Destroy	(void)
 {
     view_torch_query = nullptr;
+#ifdef KR_STATIC_GAME
+    if (pCreate) xrGameDetach();
+#else
 	if (hGame)				{ FreeLibrary(hGame);	hGame	= 0; }
+#endif
 	if (hRender)			{ FreeLibrary(hRender); hRender = 0; }
 	if (IsNativeDX11Backend()) DestroyNativeRenderInterface();
 	pCreate					= 0;

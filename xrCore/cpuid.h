@@ -8,7 +8,11 @@
 
 struct _processor_info {
     string32	v_name;								// vendor name
+#ifdef _M_X64
+    string64	model_name;							// Extended CPUID brand string (48 bytes).
+#else
     string32	model_name;							// Name of model eg. Intel_Pentium_Pro
+#endif
     int			family;								// family of the processor, eg. Intel_Pentium_Pro is family 6 processor
     int			model;								// model of processor, eg. Intel_Pentium_Pro is model 1 of family 6 processor
     int			stepping;							// Processor revision number

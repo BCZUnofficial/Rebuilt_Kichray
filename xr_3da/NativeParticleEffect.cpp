@@ -1,4 +1,7 @@
 #include "stdafx.h"
+#ifdef KR_STATIC_GAME
+#include "NativeRenderStatic.h"
+#endif
 #pragma hdrstop
 
 #include "NativeParticleEffect.h"

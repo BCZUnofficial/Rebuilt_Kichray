@@ -116,10 +116,14 @@ void water_impact_fx::play_actor_splash(Contact source, const Fvector& surface)
     if (g_dedicated_server || Device.dwPrecacheFrame || Device.Paused() || !Level().bReady ||
         surface.distance_to_sqr(Device.vCameraPosition) > 100.f * 100.f) return;
 
+#ifdef KR_STATIC_GAME
+    const auto setScale = IsNativeDX11Backend() ? &xrRender_SetWaterParticleScale : nullptr;
+#else
     typedef void (__cdecl *SetScale)(IRender_Visual*, const Fvector*, float);
     HMODULE module = GetModuleHandleA("xrRender_R4.dll");
     const auto setScale = module ? reinterpret_cast<SetScale>(
         GetProcAddress(module, "xrRender_SetWaterParticleScale")) : 0;
+#endif
     if (!setScale) return; // Earlier R4 builds draw the contact sprite themselves.
 
     const auto water = GMLib.GetMaterialIt("materials\\water");
@@ -168,8 +172,12 @@ static native_water_step::Notify water_step_sink(CEntityAlive* object)
     if ((!object->cast_actor() && !object->cast_stalker()) ||
         Device.vCameraPosition.distance_to_sqr(object->Position()) > 45.f * 45.f)
         return 0;
+#ifdef KR_STATIC_GAME
+    return IsNativeDX11Backend() ? &xrRender_WaterStep : nullptr;
+#else
     HMODULE r4 = GetModuleHandleA("xrRender_R4.dll");
     return r4 ? reinterpret_cast<native_water_step::Notify>(GetProcAddress(r4, "xrRender_WaterStep")) : 0;
+#endif
 }
 
 static bool submit_water_step(native_water_step::Notify notify, CEntityAlive* object,

@@ -1,5 +1,24 @@
 #include "stdafx.h"
 
+#ifdef _M_X64
+#pragma float_control(precise, on, push)
+void __stdcall xrM44_Mul_x86(Fmatrix* dest, Fmatrix* first, Fmatrix* second)
+{
+    Fmatrix result;
+    for (unsigned i = 0; i != 4; ++i) {
+        for (unsigned j = 0; j != 4; ++j) {
+            const float a = second->m[i][0] * first->m[0][j];
+            const float b = second->m[i][1] * first->m[1][j];
+            const float c = second->m[i][2] * first->m[2][j];
+            const float d = second->m[i][3] * first->m[3][j];
+            // The x87 routine pops column 2 in reverse accumulation order.
+            result.m[i][j] = j == 2 ? a + (b + (c + d)) : ((a + b) + c) + d;
+        }
+    }
+    *dest = result;
+}
+#pragma float_control(pop)
+#else
 void	__stdcall	xrM44_Mul_x86	(_matrix<float>* pfD, _matrix<float>* pfM1, _matrix<float>* pfM2)
 {
     __asm
@@ -250,3 +269,5 @@ void	__stdcall	xrM44_Mul_x86	(_matrix<float>* pfD, _matrix<float>* pfM1, _matrix
         pop         edx
     }
 }
+
+#endif

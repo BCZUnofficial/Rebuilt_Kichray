@@ -311,6 +311,10 @@ float CExplosive::TestPassEffect(const	Fvector	&source_p,	const	Fvector	&dir,flo
 }
 static void play_grenade_plume(const Fvector& surface)
 {
+#ifdef KR_STATIC_GAME
+    const auto hasEffect = IsNativeDX11Backend() ? &xrRender_IsOneShotParticleEffect : nullptr;
+    const auto setGain = IsNativeDX11Backend() ? &xrRender_SetWaterPlumeGain : nullptr;
+#else
     typedef int (__cdecl *HasEffect)(LPCSTR);
     typedef void (__cdecl *PlumeGain)(IRender_Visual*, float);
     HMODULE module = GetModuleHandleA("xrRender_R4.dll");
@@ -319,6 +323,7 @@ static void play_grenade_plume(const Fvector& surface)
 
     const auto setGain = module ? reinterpret_cast<PlumeGain>(
         GetProcAddress(module, "xrRender_SetWaterPlumeGain")) : 0;
+#endif
     const struct { LPCSTR name; bool emitsAlongZ; float gain; } layers[] = {
         {"phy_fx\\group_items\\impact_water_03", true, .85f},
         {"phy_fx\\group_items\\impact_water_03a", false, 1.f}

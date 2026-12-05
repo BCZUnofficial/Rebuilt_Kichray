@@ -4,6 +4,7 @@
 #include "xr_area.h"
 #include "xr_object.h"
 #include "xrLevel.h"
+#include "LevelFileChecks.h"
 #include "feel_sound.h"
 #include "x_ray.h"
 #include "GameFont.h"
@@ -150,15 +151,14 @@ static void __stdcall	build_callback	(Fvector* V, int Vcnt, CDB::TRI* T, int Tcn
 void CObjectSpace::Load	()
 {
 	IReader *F					= FS.r_open	("$level$", "level.cform");
-	R_ASSERT					(F);
-
-    R_ASSERT2(F->length()>=sizeof(hdrCFORM),"Truncated level.cform header");
+	CHECK_OR_EXIT(F, "Cannot read level.cform");
     const void* source=F->pointer();
     hdrCFORM H;
-    F->r(&H,sizeof(H));
-    R_ASSERT(CFORM_CURRENT_VERSION==H.version);
-    const u64 needed=sizeof(H)+u64(H.vertcount)*sizeof(Fvector)+u64(H.facecount)*sizeof(CDB::TRI);
-    R_ASSERT2(needed<=F->length(),"Truncated level.cform geometry");
+    static_assert(sizeof(CDB::TRI) == level_file::triangle_bytes && offsetof(CDB::TRI, verts) == 0,
+                  "CFORM triangle disk layout");
+    const char* error = level_file::cform(source, F->length(), H);
+    CHECK_OR_EXIT(!error, error);
+    F->advance(sizeof(H));
 
     Fvector* verts=reinterpret_cast<Fvector*>(F->pointer());
     CDB::TRI* tris=reinterpret_cast<CDB::TRI*>(verts+H.vertcount);

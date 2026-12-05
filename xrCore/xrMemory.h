@@ -58,7 +58,7 @@ public:
 	void				dbg_unregister	(void* _p);
 	void				dbg_check		();
 
-	u32					mem_usage		(u32* pBlocksUsed=NULL, u32* pBlocksFree=NULL);
+	size_t				mem_usage		(size_t* pBlocksUsed=NULL, size_t* pBlocksFree=NULL);
 	void				mem_compact		();
 	void				mem_counter_set	(u32 _val)	{ stat_counter = _val;	}
 	u32					mem_counter_get	()			{ return stat_counter;	}
@@ -97,14 +97,14 @@ extern XRCORE_API	xrMemory	Memory;
 // generic "C"-like allocations/deallocations
 #ifdef DEBUG_MEMORY_NAME
 	template <class T>
-	IC T*		xr_alloc	(u32 count)				{	return  (T*)Memory.mem_alloc(count*sizeof(T),typeid(T).name());	}
+	IC T*		xr_alloc	(size_t count)			{	return count <= size_t(-1)/sizeof(T) ? (T*)Memory.mem_alloc(count*sizeof(T),typeid(T).name()) : NULL;	}
 	template <class T>
 	IC void		xr_free		(T* &P)					{	if (P) { Memory.mem_free((void*)P); P=NULL;	};	}
 	IC void*	xr_malloc	(size_t size)			{	return	Memory.mem_alloc(size,"xr_malloc");				}
 	IC void*	xr_realloc	(void* P, size_t size)	{	return Memory.mem_realloc(P,size,"xr_realloc");			}
 #else // DEBUG_MEMORY_NAME
 	template <class T>
-	IC T*		xr_alloc	(u32 count)				{	return  (T*)Memory.mem_alloc(count*sizeof(T));	}
+	IC T*		xr_alloc	(size_t count)			{	return count <= size_t(-1)/sizeof(T) ? (T*)Memory.mem_alloc(count*sizeof(T)) : NULL;	}
 	template <class T>
 	IC void		xr_free		(T* &P)					{	if (P) { Memory.mem_free((void*)P); P=NULL;	};	}
 	IC void*	xr_malloc	(size_t size)			{	return	Memory.mem_alloc(size);					}
@@ -140,6 +140,6 @@ extern		BOOL		mem_initialized;
 
 XRCORE_API void vminfo			(size_t *_free, size_t *reserved, size_t *committed);
 XRCORE_API void log_vminfo		();
-XRCORE_API u32	mem_usage_impl	(HANDLE heap_handle, u32* pBlocksUsed, u32* pBlocksFree);
+XRCORE_API size_t mem_usage_impl(HANDLE heap_handle, size_t* pBlocksUsed, size_t* pBlocksFree);
 
 #endif // xrMemoryH

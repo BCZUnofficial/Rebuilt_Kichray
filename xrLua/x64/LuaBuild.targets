@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="Lua.props" />
+  <PropertyGroup>
+    <LuaGenerated>$(IntDir)luajit\</LuaGenerated>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <PreprocessorDefinitions>LUABIND_BUILDING;LUAJIT_ENABLE_GC64;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(LuaGenerated);$(SolutionDir)xrCore;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <ExceptionHandling>false</ExceptionHandling>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>$(LuaGenerated)lj_vm.obj;xrCore.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <Lib Condition="'$(KichRayStaticGroup)'=='All'">
+      <AdditionalDependencies>$(LuaGenerated)lj_vm.obj;%(AdditionalDependencies)</AdditionalDependencies>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Remove="@(ClCompile)" />
+    <CustomBuild Remove="@(CustomBuild)" />
+    <ClCompile Include="$(xrLuaDonor)LuaJIT\src\lj_*.c;$(xrLuaDonor)LuaJIT\src\lib_*.c;$(MSBuildThisFileDirectory)luajit\lj_lex.c" Exclude="$(xrLuaDonor)LuaJIT\src\lj_lex.c" />
+    <ClCompile Include="$(xrLuaDonor)Luabind\src\*.cpp;$(MSBuildThisFileDirectory)luabind\*.cpp" Exclude="$(xrLuaDonor)Luabind\src\stdafx.cpp;$(xrLuaDonor)Luabind\src\luabind_memory.cpp;$(xrLuaDonor)Luabind\src\function.cpp;$(xrLuaDonor)Luabind\src\class_rep.cpp">
+      <ForcedIncludeFiles>$(MSBuildThisFileDirectory)binding_internal.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)binding_memory.cpp" />
+    <LuaVMInput Include="$(xrLuaDonor)LuaJIT\src\*.h;$(xrLuaDonor)LuaJIT\src\*.c;$(xrLuaDonor)LuaJIT\src\vm_x64.dasc;$(xrLuaDonor)LuaJIT\src\host\*.h;$(xrLuaDonor)LuaJIT\src\host\*.c;$(xrLuaDonor)LuaJIT\dynasm\*;$(MSBuildThisFileDirectory)generate.ps1;$(MSBuildThisFileFullPath)" />
+  </ItemGroup>
+  <Target Name="GenerateLuaVM" BeforeTargets="ClCompile" Inputs="@(LuaVMInput)" Outputs="$(LuaGenerated)lj_vm.obj;$(LuaGenerated)lj_bcdef.h;$(LuaGenerated)lj_ffdef.h;$(LuaGenerated)lj_libdef.h;$(LuaGenerated)lj_recdef.h;$(LuaGenerated)lj_folddef.h;$(LuaGenerated)jit\vmdef.lua">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)generate.ps1&quot; -Source &quot;$(xrLuaDonor)LuaJIT&quot; -Output &quot;$(LuaGenerated).&quot; -VCTools &quot;$(VCToolsInstallDir).&quot; -CompilerIncludes &quot;$(IncludePath)&quot; -CompilerLibraries &quot;$(LibraryPath)&quot;" />
+  </Target>
+</Project>

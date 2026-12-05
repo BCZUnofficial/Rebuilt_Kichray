@@ -1,4 +1,7 @@
 #include "../stdafx.h"
+#ifdef KR_STATIC_GAME
+#include "../NativeRenderStatic.h"
+#endif
 #include "../NativeRenderModule.h"
 #include "../NativeRenderStartup.h"
 #include "../NativeWaterStepQueue.h"
@@ -62,11 +65,11 @@ extern "C" void __cdecl xrRender_WaterStep(float x,float y,float z,float power,u
 
 namespace
 {
-IRenderDeviceBackend* __cdecl Backend() { return &GetNativeDX11Backend(); }
+IRenderDeviceBackend* __cdecl Backend() { return &XR_R4_ENTRY(GetNativeDX11Backend)(); }
 const NativeRenderModuleAPI api = {
     sizeof(NativeRenderModuleAPI), NativeRenderModuleVersion, Backend,
-    InitializeNativeRenderInterface, DestroyNativeRenderInterface,
-    NativeRenderInitializeConsole
+    XR_R4_ENTRY(InitializeNativeRenderInterface), XR_R4_ENTRY(DestroyNativeRenderInterface),
+    XR_R4_ENTRY(NativeRenderInitializeConsole)
 };
 }
 

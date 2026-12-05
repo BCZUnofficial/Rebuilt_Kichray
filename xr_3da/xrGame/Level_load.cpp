@@ -18,7 +18,7 @@
 #include "alife_object_registry.h"
 #include "ai/monsters/monster_sound_defs.h"
 
-ENGINE_API	bool g_dedicated_server;
+extern ENGINE_API	bool g_dedicated_server;
 
 BOOL CLevel::Load_GameSpecific_Before()
 {

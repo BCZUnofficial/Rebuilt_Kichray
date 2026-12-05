@@ -174,13 +174,13 @@ NativeStartupRenderer* native_renderer=0;
 NativeWorldScene& NativeGeometryScene()
 {R_ASSERT(native_renderer);return native_renderer->WorldScene();}
 
-void InitializeNativeRenderInterface()
+void XR_R4_ENTRY(InitializeNativeRenderInterface)()
 {
     VERIFY(!::Render||::Render==native_renderer);
     if(!native_renderer)native_renderer=xr_new<NativeStartupRenderer>();
     ::Render=native_renderer;
 }
-void DestroyNativeRenderInterface()
+void XR_R4_ENTRY(DestroyNativeRenderInterface)()
 {
     VERIFY(!native_renderer||::Render==native_renderer);
     if(::Render==native_renderer)::Render=0;

@@ -1,4 +1,9 @@
+#ifdef _WIN64
+#include "../xrCore/xrCore.h"
+#include "EngineLinkage.h"
+#else
 #include "stdafx.h"
+#endif
 #include "NativeWorldMaterialScripts.h"
 #include "ai_script_space.h"
 #include "ai_script_lua_extension.h"
@@ -9,6 +14,15 @@
 namespace nm=native_world_material;
 namespace
 {
+// Fluent methods return the same Lua userdata on both Luabind ABIs.
+auto ScriptSelf()
+{
+#ifdef _WIN64
+    return luabind::return_reference_to<1>();
+#else
+    return luabind::return_reference_to(_1);
+#endif
+}
 struct ScriptContext {nm::Element* element;nm::Pass pass;bool begun=false;};
 void Operation(ScriptContext& c,nm::SourceOperation::Kind kind,unsigned sampler=0,unsigned a=0,unsigned b=0,unsigned d=0,const char* texture=nullptr)
 {nm::SourceOperation op;op.kind=kind;op.sampler=sampler;op.a=a;op.b=b;op.c=d;if(texture)op.texture=texture;c.pass.source_operations.push_back(op);}
@@ -77,46 +91,58 @@ bool NativeWorldMaterialScripts::Load(std::string& error)
 {
     Unload();error.clear();lua_State* vm=impl_->state=lua_newstate(ScriptAlloc,0);
     if(!vm){error="cannot create native material Lua state";return false;}
+#ifdef _WIN64
+    // LuaJIT 2 library openers expect the module name at stack index 1.
+    const luaL_Reg libraries[] = {{"", luaopen_base}, {LUA_TABLIBNAME, luaopen_table},
+        {LUA_STRLIBNAME, luaopen_string}, {LUA_MATHLIBNAME, luaopen_math}, {LUA_JITLIBNAME, luaopen_jit}};
+    for (const auto& lib : libraries) {
+        lua_pushcfunction(vm, lib.func);
+        lua_pushstring(vm, lib.name);
+        lua_call(vm, 1, 0);
+    }
+#else
     luaopen_base(vm);luaopen_table(vm);luaopen_string(vm);luaopen_math(vm);
 #ifdef USE_JIT
     luaopen_jit(vm);
 #endif
+#endif
     using namespace luabind;
-    luabind::open(vm);function(vm,"log",ScriptLog);
+    luabind::open(vm);
+    module(vm)[def("log",ScriptLog)];
     module(vm)[
         class_<NativeScriptSampler>("_sampler")
             .def(constructor<const NativeScriptSampler&>())
-            .def("texture",&NativeScriptSampler::texture,return_reference_to(_1))
-            .def("project",&NativeScriptSampler::project,return_reference_to(_1))
-            .def("clamp",&NativeScriptSampler::clamp,return_reference_to(_1))
-            .def("wrap",&NativeScriptSampler::wrap,return_reference_to(_1))
-            .def("mirror",&NativeScriptSampler::mirror,return_reference_to(_1))
-            .def("f_anisotropic",&NativeScriptSampler::anisotropic,return_reference_to(_1))
-            .def("f_trilinear",&NativeScriptSampler::trilinear,return_reference_to(_1))
-            .def("f_bilinear",&NativeScriptSampler::bilinear,return_reference_to(_1))
-            .def("f_linear",&NativeScriptSampler::linear,return_reference_to(_1))
-            .def("f_none",&NativeScriptSampler::none,return_reference_to(_1))
-            .def("fmin_none",&NativeScriptSampler::min_none,return_reference_to(_1))
-            .def("fmin_point",&NativeScriptSampler::min_point,return_reference_to(_1))
-            .def("fmin_linear",&NativeScriptSampler::min_linear,return_reference_to(_1))
-            .def("fmin_aniso",&NativeScriptSampler::min_aniso,return_reference_to(_1))
-            .def("fmip_none",&NativeScriptSampler::mip_none,return_reference_to(_1))
-            .def("fmip_point",&NativeScriptSampler::mip_point,return_reference_to(_1))
-            .def("fmip_linear",&NativeScriptSampler::mip_linear,return_reference_to(_1))
-            .def("fmag_none",&NativeScriptSampler::mag_none,return_reference_to(_1))
-            .def("fmag_point",&NativeScriptSampler::mag_point,return_reference_to(_1))
-            .def("fmag_linear",&NativeScriptSampler::mag_linear,return_reference_to(_1)),
+            .def("texture",&NativeScriptSampler::texture,ScriptSelf())
+            .def("project",&NativeScriptSampler::project,ScriptSelf())
+            .def("clamp",&NativeScriptSampler::clamp,ScriptSelf())
+            .def("wrap",&NativeScriptSampler::wrap,ScriptSelf())
+            .def("mirror",&NativeScriptSampler::mirror,ScriptSelf())
+            .def("f_anisotropic",&NativeScriptSampler::anisotropic,ScriptSelf())
+            .def("f_trilinear",&NativeScriptSampler::trilinear,ScriptSelf())
+            .def("f_bilinear",&NativeScriptSampler::bilinear,ScriptSelf())
+            .def("f_linear",&NativeScriptSampler::linear,ScriptSelf())
+            .def("f_none",&NativeScriptSampler::none,ScriptSelf())
+            .def("fmin_none",&NativeScriptSampler::min_none,ScriptSelf())
+            .def("fmin_point",&NativeScriptSampler::min_point,ScriptSelf())
+            .def("fmin_linear",&NativeScriptSampler::min_linear,ScriptSelf())
+            .def("fmin_aniso",&NativeScriptSampler::min_aniso,ScriptSelf())
+            .def("fmip_none",&NativeScriptSampler::mip_none,ScriptSelf())
+            .def("fmip_point",&NativeScriptSampler::mip_point,ScriptSelf())
+            .def("fmip_linear",&NativeScriptSampler::mip_linear,ScriptSelf())
+            .def("fmag_none",&NativeScriptSampler::mag_none,ScriptSelf())
+            .def("fmag_point",&NativeScriptSampler::mag_point,ScriptSelf())
+            .def("fmag_linear",&NativeScriptSampler::mag_linear,ScriptSelf()),
         class_<NativeScriptCompiler>("_compiler")
             .def(constructor<const NativeScriptCompiler&>())
-            .def("begin",&NativeScriptCompiler::begin,return_reference_to(_1))
-            .def("sorting",&NativeScriptCompiler::sorting,return_reference_to(_1))
-            .def("emissive",&NativeScriptCompiler::emissive,return_reference_to(_1))
-            .def("distort",&NativeScriptCompiler::distort,return_reference_to(_1))
-            .def("wmark",&NativeScriptCompiler::wmark,return_reference_to(_1))
-            .def("fog",&NativeScriptCompiler::fog,return_reference_to(_1))
-            .def("zb",&NativeScriptCompiler::zb,return_reference_to(_1))
-            .def("blend",&NativeScriptCompiler::blend,return_reference_to(_1))
-            .def("aref",&NativeScriptCompiler::aref,return_reference_to(_1))
+            .def("begin",&NativeScriptCompiler::begin,ScriptSelf())
+            .def("sorting",&NativeScriptCompiler::sorting,ScriptSelf())
+            .def("emissive",&NativeScriptCompiler::emissive,ScriptSelf())
+            .def("distort",&NativeScriptCompiler::distort,ScriptSelf())
+            .def("wmark",&NativeScriptCompiler::wmark,ScriptSelf())
+            .def("fog",&NativeScriptCompiler::fog,ScriptSelf())
+            .def("zb",&NativeScriptCompiler::zb,ScriptSelf())
+            .def("blend",&NativeScriptCompiler::blend,ScriptSelf())
+            .def("aref",&NativeScriptCompiler::aref,ScriptSelf())
             .def("sampler",&NativeScriptCompiler::sampler),
         class_<NativeScriptBlend>("blend").enum_("blend")[
             value("zero",1),value("one",2),value("srccolor",3),value("invsrccolor",4),
@@ -137,7 +163,7 @@ bool NativeWorldMaterialScripts::Load(std::string& error)
     }
     FS.file_list_close(files);
     if(!ok){Unload();return false;}
-#ifdef USE_JIT
+#if defined(USE_JIT) || defined(_WIN64)
     luaJIT_setmode(vm,LUAJIT_MODE_ENGINE,LUAJIT_MODE_ON);
 #endif
     return true;

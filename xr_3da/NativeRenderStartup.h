@@ -8,6 +8,19 @@ NativeDeviceDX11& NativeDevice();
 void InitializeNativeRenderInterface();
 void DestroyNativeRenderInterface();
 void NativeRenderInitializeConsole();
+
+#ifdef KR_STATIC_GAME
+// The EXE owns the dispatch wrappers. The linked renderer owns their targets.
+namespace native_r4 {
+    IRenderDeviceBackend& GetNativeDX11Backend();
+    void InitializeNativeRenderInterface();
+    void DestroyNativeRenderInterface();
+    void NativeRenderInitializeConsole();
+}
+#define XR_R4_ENTRY(function) native_r4::function
+#else
+#define XR_R4_ENTRY(function) function
+#endif
 void NativeRenderApplyTextureFiltering();
 void NativeRenderApplyAnisotropy(u32 value);
 void NativeRenderApplyMipBias(float value);

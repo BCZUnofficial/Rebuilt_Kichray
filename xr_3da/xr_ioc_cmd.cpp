@@ -33,9 +33,11 @@ xr_token							snd_model_token							[ ]={
 extern xr_token*							vid_mode_token;
 
 xr_token							vid_quality_token							[ ]={
+#ifndef _WIN64
 	{ "renderer_r1",				0											},
 	{ "renderer_r2a",				1											},
 	{ "renderer_r2",				2											},
+#endif
 	{ "renderer_r4",                3 },
 	{ 0,							0											}
 };
@@ -505,6 +507,10 @@ public:
         renderer_value = renderer_preference;
 #ifdef DEDICATED_SERVER
         inherited::Execute("renderer_r1");
+#elif defined(_WIN64)
+        if (!stricmp(args, "renderer_r1") || !stricmp(args, "renderer_r2") || !stricmp(args, "renderer_r2a"))
+            args = "renderer_r4";
+        inherited::Execute(args);
 #else
         inherited::Execute(args);
 #endif

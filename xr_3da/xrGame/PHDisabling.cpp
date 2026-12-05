@@ -63,7 +63,7 @@ SDisableUpdateState& SDisableUpdateState::operator &=	(SDisableUpdateState& lsta
 	return *this;
 }
 
-CBaseDisableData::CBaseDisableData()
+CBaseDisableData::CBaseDisableData() : m_disabled(false)
 {
 
 	m_frames	=worldDisablingParams.objects_params.L2frames		;
@@ -116,6 +116,7 @@ void	CPHDisablingBase::Reinit()
 	m_mean_acceleration.Init()	;
 	CBaseDisableData::Reinit()	;
 	bool disable=!dBodyIsEnabled(get_body());
+	m_disabled=disable;
 	m_stateL1.disable=disable;
 	m_stateL1.enable=!disable;
 	m_stateL2.disable=disable;

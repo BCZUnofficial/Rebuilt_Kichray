@@ -169,7 +169,7 @@
 #	include "actor_mp_client.h"
 #endif // NO_XR_GAME
 
-ENGINE_API	bool g_dedicated_server;
+extern ENGINE_API	bool g_dedicated_server;
 
 #ifndef NO_XR_GAME
 #	define ADD(a,b,c,d)			add<a,b>(c,d)

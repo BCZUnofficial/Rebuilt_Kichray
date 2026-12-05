@@ -327,7 +327,11 @@ bool BattlEyeSystem::InitDLL( LPCSTR dll_name, string_path& out_file )
 	ft = fopen( out_file, "r" );
 	if( ft == NULL )
 	{
+#ifdef KR_STATIC_GAME
+		HMODULE h_game = GetModuleHandle(nullptr);
+#else
 		HMODULE h_game = GetModuleHandle("xrGame.dll");
+#endif
 		R_ASSERT( h_game );
 		
 		string_path cur_dir, full_dir;

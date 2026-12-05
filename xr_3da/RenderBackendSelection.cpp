@@ -66,8 +66,12 @@ void SelectRenderDeviceBackend(LPCSTR commandLine)
     if (HasRenderLaunchSwitch(commandLine, "-ltx"))
         R_ASSERT2(RendererLaunchPlan::OptionValue(commandLine, "-ltx", startupConfig, sizeof(startupConfig)) && startupConfig[0],
                   "The -ltx option requires a profile filename of at most 63 bytes.");
+#if defined(_WIN64) && !defined(DEDICATED_SERVER)
+    startupPreference = 3;
+#else
     startupPreference = 0;
     ReadRendererProfile(startupConfig, startupPreference);
+#endif
     const bool forcedNative = HasRenderLaunchSwitch(commandLine, "-r4");
     R_ASSERT2(!forcedNative || (!HasRenderLaunchSwitch(commandLine, "-r1") &&
                                !HasRenderLaunchSwitch(commandLine, "-r2") &&
@@ -75,6 +79,8 @@ void SelectRenderDeviceBackend(LPCSTR commandLine)
               "Choose one renderer launch switch: -r4 or the legacy R1/R2 switches.");
 #ifdef DEDICATED_SERVER
     const int selected = 0;
+#elif defined(_WIN64)
+    const int selected = 3;
 #else
     const int selected = RendererLaunchPlan::ActiveRenderer(commandLine, startupPreference);
 #endif

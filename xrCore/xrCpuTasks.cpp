@@ -4,6 +4,9 @@
 #include <process.h>
 #include <windows.h>
 #include <xmmintrin.h>
+#ifdef _M_X64
+#include "xrThreadCOM.h"
+#endif
 
 // These are the same engine entry points used by thread_spawn.
 void thread_name(const char*);
@@ -129,6 +132,9 @@ struct Scheduler
 
     static unsigned __stdcall Worker(void* argument)
     {
+#ifdef _M_X64
+        xrThreadCOM com;
+#endif
         Scheduler& pool = *static_cast<Scheduler*>(argument);
         thread_name("X-Ray CPU worker");
         _initialize_cpu_thread();

@@ -24,11 +24,11 @@ public:
 	IC			void						init				();
 	IC	virtual	void						reinit				();
 	IC			void						game_vertex			(const GameGraph::CVertex	*game_vertex);
-	IC			void						game_vertex			(const GameGraph::_GRAPH_ID	game_vertex_id);
+	void						game_vertex			(const GameGraph::_GRAPH_ID	game_vertex_id);
 	IC			const GameGraph::CVertex	*game_vertex		() const;
 	IC			const GameGraph::_GRAPH_ID	game_vertex_id		() const;
 	IC			void						level_vertex		(const LevelGraph::CVertex	*level_vertex);
-	IC			void						level_vertex		(const u32					level_vertex_id);
+	void						level_vertex		(const u32					level_vertex_id);
 	IC			const LevelGraph::CVertex	*level_vertex		() const;
 	IC			const u32					level_vertex_id		() const;
 };

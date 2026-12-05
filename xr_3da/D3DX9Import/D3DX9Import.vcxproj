@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{C6BD2D60-AD3F-476C-A3ED-D1726E89CA2D}</ProjectGuid>
+    <SolutionDir Condition="'$(SolutionDir)'=='' Or '$(SolutionDir)'=='*Undefined*'">$(MSBuildThisFileDirectory)..\..\</SolutionDir>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Utility</ConfigurationType>
+    <PlatformToolset>v142</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(SolutionDir)Common.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ItemGroup><None Include="d3dx9_35.def" /></ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="StageD3DX35Runtime" AfterTargets="Build">
+    <Copy SourceFiles="$(SolutionDir)..\SDK\dxSDK\Redist\x64\d3dx9_35.dll" DestinationFiles="$(xrBinDir)d3dx9_35.dll" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="BuildD3DXImportLibrary" BeforeTargets="Build"
+          Inputs="$(MSBuildProjectFullPath);$(MSBuildThisFileDirectory)d3dx9_35.def" Outputs="$(xrLibDir)d3dx9.lib">
+    <MakeDir Directories="$(xrLibDir)" />
+    <Exec Command="&quot;$(VCToolsInstallDir)bin\Hostx64\x64\lib.exe&quot; /nologo /machine:x64 /Brepro /def:&quot;$(MSBuildThisFileDirectory)d3dx9_35.def&quot; /out:&quot;$(xrLibDir)d3dx9.lib&quot;" />
+  </Target>
+</Project>

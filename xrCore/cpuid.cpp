@@ -5,17 +5,50 @@
 
 #ifdef _M_AMD64
 
-int _cpuid (_processor_info *pinfo)
+#include <intrin.h>
+
+int _cpuid(_processor_info* info)
 {
-	_processor_info&	P	= *pinfo;
-	strcpy				(P.v_name,		"AuthenticAMD");
-	strcpy				(P.model_name,	"AMD64 family");
-	P.family			=	8;
-	P.model				=	8;
-	P.stepping			=	0;
-	P.feature			=	_CPU_FEATURE_SSE | _CPU_FEATURE_SSE2;
-	P.os_support		=	_CPU_FEATURE_SSE | _CPU_FEATURE_SSE2;
-	return P.feature;
+    int regs[4];
+    __cpuid(regs, 0);
+    const int maximum = regs[0];
+    _processor_info id = {};
+    memcpy(id.v_name, &regs[1], 4);
+    memcpy(id.v_name + 4, &regs[3], 4);
+    memcpy(id.v_name + 8, &regs[2], 4);
+    if (maximum >= 1) {
+        __cpuid(regs, 1);
+        const unsigned version = regs[0], bits = regs[3];
+        const unsigned family = (version >> 8) & 15;
+        id.family = family + (family == 15 ? (version >> 20) & 255 : 0);
+        id.model = (version >> 4) & 15;
+        if (family == 6 || family == 15)
+            id.model |= (version >> 12) & 0xf0;
+        id.stepping = version & 15;
+        if (bits & (1u << 23)) id.feature |= _CPU_FEATURE_MMX;
+        if (bits & (1u << 25)) id.feature |= _CPU_FEATURE_SSE;
+        if (bits & (1u << 26)) id.feature |= _CPU_FEATURE_SSE2;
+    }
+    __cpuid(regs, int(0x80000000u));
+    const unsigned extended = regs[0];
+    if (extended >= 0x80000001u) {
+        __cpuid(regs, int(0x80000001u));
+        if (unsigned(regs[3]) & (1u << 31)) id.feature |= _CPU_FEATURE_3DNOW;
+    }
+    if (extended >= 0x80000004u) {
+        char brand[49] = {};
+        for (int i = 0; i < 3; ++i) {
+            __cpuid(regs, int(0x80000002u + i));
+            memcpy(brand + i * 16, regs, 16);
+        }
+        strncpy_s(id.model_name, brand + strspn(brand, " "), _TRUNCATE);
+    }
+    // MMX, SSE and SSE2 are part of the Windows AMD64 ABI.
+    id.os_support = id.feature & (_CPU_FEATURE_MMX | _CPU_FEATURE_SSE | _CPU_FEATURE_SSE2);
+    if ((id.feature & _CPU_FEATURE_3DNOW) && IsProcessorFeaturePresent(PF_3DNOW_INSTRUCTIONS_AVAILABLE))
+        id.os_support |= _CPU_FEATURE_3DNOW;
+    if (info) *info = id;
+    return id.feature;
 }
 
 #else

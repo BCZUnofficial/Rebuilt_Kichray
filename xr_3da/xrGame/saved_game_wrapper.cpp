@@ -8,6 +8,7 @@
 
 #include "stdafx.h"
 #include "saved_game_wrapper.h"
+#include "saved_game_data.h"
 #include "alife_time_manager.h"
 #include "alife_object_registry.h"
 #include "xrServer_Objects_ALife_Monsters.h"
@@ -33,16 +34,10 @@ bool CSavedGameWrapper::saved_game_exist		(LPCSTR saved_game_name)
 
 bool CSavedGameWrapper::valid_saved_game		(IReader &stream)
 {
-	if (stream.length() < 8)
-		return					(false);
-
-	if (stream.r_u32() != u32(-1))
-		return					(false);
-
-	if (stream.r_u32() < 0x0002)
-		return					(false);
-
-	return						(true);
+	SavedGameData payload;
+	if (payload.decode(stream)) return false;
+	stream.advance(2 * sizeof(u32)); // Preserve the public reader overload's success position.
+	return true;
 }
 
 bool CSavedGameWrapper::valid_saved_game		(LPCSTR saved_game_name)
@@ -52,6 +47,7 @@ bool CSavedGameWrapper::valid_saved_game		(LPCSTR saved_game_name)
 		return					(false);
 
 	IReader						*stream = FS.r_open(file_name);
+	if (!stream) return false;
 	bool						result = valid_saved_game(*stream);
 	FS.r_close					(stream);
 	return						(result);
@@ -152,8 +148,11 @@ CSavedGameWrapper::CSavedGameWrapper		(LPCSTR saved_game_name)
 		}
 	}
 	IReader* stream = entry ? FS.r_open(file_name) : 0;
-	if (!stream || stream->length() < 3 * sizeof(u32) || !valid_saved_game(*stream)) {
-		if (stream) FS.r_close(stream);
+	SavedGameData payload;
+	const char* error = stream ? payload.decode(*stream) : "cannot open save";
+	if (stream) FS.r_close(stream);
+	if (error) {
+		Msg("! Cannot read saved game card '%s': %s", file_name, error);
 		CALifeTimeManager		time_manager(alife_section);
 		m_game_time				= time_manager.game_time();
 		m_actor_health			= 1.f;
@@ -161,12 +160,7 @@ CSavedGameWrapper::CSavedGameWrapper		(LPCSTR saved_game_name)
 		return;
 	}
 
-	u32							source_count = stream->r_u32();
-	void						*source_data = xr_malloc(source_count);
-	rtc_decompress				(source_data,source_count,stream->pointer(),stream->length() - 3*sizeof(u32));
-	FS.r_close					(stream);
-
-	IReader						reader(source_data,source_count);
+	IReader reader(payload.data, payload.size);
 
 	{
 		CALifeTimeManager		time_manager(alife_section);
@@ -194,5 +188,4 @@ CSavedGameWrapper::CSavedGameWrapper		(LPCSTR saved_game_name)
 		F_entity_Destroy		(object);
 	}
 
-	xr_free						(source_data);
 }

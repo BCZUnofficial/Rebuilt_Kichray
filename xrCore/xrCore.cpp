@@ -39,9 +39,15 @@ static unsigned cpu_worker_count(const char* command_line)
 }
 #endif
 
-static u32	init_counter	= 0;
+static u32 init_counter = 0;
+#ifdef _WIN64
+static bool core_com_initialized;
+static bool core_timer_period;
+#endif
 
+#ifndef _WIN64
 extern char g_application_path[256];
+#endif
 
 //. extern xr_vector<shared_str>*	LogFile;
 
@@ -49,16 +55,23 @@ void xrCore::_initialize	(LPCSTR _ApplicationName, LogCallback cb, BOOL init_fs,
 {
 	strcpy_s					(ApplicationName,_ApplicationName);
 	if (0==init_counter) {
-#ifdef XRCORE_STATIC	
+#if defined(XRCORE_STATIC) || defined(KR_STATIC_SERVICES)
 		_clear87	();
+#ifndef _WIN64
 		_control87	( _PC_53,   MCW_PC );
+#endif
 		_control87	( _RC_CHOP, MCW_RC );
 		_control87	( _RC_NEAR, MCW_RC );
 		_control87	( _MCW_EM,  MCW_EM );
 #endif
 		// Init COM so we can use CoCreateInstance
 //		HRESULT co_res = 
-			CoInitializeEx (NULL, COINIT_MULTITHREADED);
+#ifdef _WIN64
+        core_com_initialized = SUCCEEDED(CoInitializeEx(NULL, COINIT_MULTITHREADED));
+        core_timer_period = timeBeginPeriod(1) == TIMERR_NOERROR;
+#else
+        CoInitializeEx(NULL, COINIT_MULTITHREADED);
+#endif
 
 		strcpy_s			(Params,sizeof(Params),GetCommandLine());
 		_strlwr_s			(Params,sizeof(Params));
@@ -69,7 +82,7 @@ void xrCore::_initialize	(LPCSTR _ApplicationName, LogCallback cb, BOOL init_fs,
         GetModuleFileName(GetModuleHandle(MODULE_NAME),fn,sizeof(fn));
         _splitpath		(fn,dr,di,0,0);
         strconcat		(sizeof(ApplicationPath),ApplicationPath,dr,di);
-#ifndef _EDITOR
+#if !defined(_EDITOR) && !defined(_WIN64)
 		strcpy_s		(g_application_path,sizeof(g_application_path),ApplicationPath);
 #endif
 
@@ -147,8 +160,7 @@ void xrCore::_initialize	(LPCSTR _ApplicationName, LogCallback cb, BOOL init_fs,
 }
 
 #ifndef	_EDITOR
-#include "compression_ppmd_stream.h"
-extern compression::ppmd::stream	*trained_model;
+#include "ppmd_compressor.h"
 #endif
 void xrCore::_destroy		()
 {
@@ -163,18 +175,23 @@ void xrCore::_destroy		()
 		xr_delete			(xr_EFS);
 
 #ifndef	_EDITOR
-		if (trained_model) {
-			void			*buffer = trained_model->buffer();
-			xr_free			(buffer);
-			xr_delete		(trained_model);
-		}
+		ppmd_finalize();
+		rtc9_uninitialize();
 #endif
 
-		Memory._destroy		();
+#ifdef _WIN64
+        SetLogCB(NULL);
+        Debug._destroy();
+#endif
+        Memory._destroy();
+#ifdef _WIN64
+        if (core_timer_period) timeEndPeriod(1);
+        if (core_com_initialized) CoUninitialize();
+#endif
 	}
 }
 
-#ifndef XRCORE_STATIC
+#if !defined(XRCORE_STATIC) && !defined(KR_STATIC_SERVICES)
 
 //. why ??? 
 #ifdef _EDITOR
@@ -188,7 +205,9 @@ void xrCore::_destroy		()
 	case DLL_PROCESS_ATTACH:
 		{
 			_clear87		();
+#ifndef _WIN64
 			_control87		( _PC_53,   MCW_PC );
+#endif
 			_control87		( _RC_CHOP, MCW_RC );
 			_control87		( _RC_NEAR, MCW_RC );
 			_control87		( _MCW_EM,  MCW_EM );
@@ -196,8 +215,10 @@ void xrCore::_destroy		()
 //.		LogFile.reserve		(256);
 		break;
 	case DLL_THREAD_ATTACH:
+#ifndef _WIN64
 		CoInitializeEx	(NULL, COINIT_MULTITHREADED);
 		timeBeginPeriod	(1);
+#endif
 		break;
 	case DLL_THREAD_DETACH:
 		break;

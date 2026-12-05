@@ -60,7 +60,9 @@ void CSoundRender_CoreD::_initialize	(u64 window)
 	bPresent			= FALSE;
 
 	// DirectX device
+#ifndef _WIN64
 	if( FAILED			( EAXDirectSoundCreate8( NULL, &pDevice, NULL ) ) )
+#endif
 		if( FAILED		( DirectSoundCreate8( NULL, &pDevice, NULL ) ) )	return;
 	if( FAILED			( pDevice->SetCooperativeLevel(  (HWND)window, DSSCL_PRIORITY ) ) )	
 	{

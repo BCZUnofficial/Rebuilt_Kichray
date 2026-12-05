@@ -75,7 +75,10 @@ void	xrMemory::_initialize	(BOOL bDebug)
 	}
 
 #ifndef M_BORLAND
-	if (!strstr(Core.Params,"-pure_alloc")) {
+#ifdef PURE_ALLOC
+	if (!strstr(Core.Params,"-pure_alloc"))
+#endif
+	{
 		// initialize POOLs
 		u32	element		= mem_pools_ebase;
 		u32 sector		= mem_pools_ebase*1024;
@@ -120,6 +123,7 @@ void	xrMemory::_destroy()
 #endif // DEBUG_MEMORY_MANAGER
 
 	xr_delete					(g_pSharedMemoryContainer);
+	shared_str_initialized = false;
 	xr_delete					(g_pStringContainer);
 
 #ifndef M_BORLAND
@@ -129,6 +133,10 @@ void	xrMemory::_destroy()
 #endif // M_BORLAND
 
 	mem_initialized				= FALSE;
+#ifndef M_BORLAND
+	for (u32 pid = 0; pid < mem_pools_count; ++pid)
+		mem_pools[pid].release_unused();
+#endif
 #ifdef DEBUG_MEMORY_MANAGER
 	debug_mode					= FALSE;
 #endif // DEBUG_MEMORY_MANAGER
@@ -200,7 +208,7 @@ void	xrMemory::mem_statistic	(LPCSTR fn)
 				if (!temp)
 					break;
 				fprintf			(Fa,"0x%08X[%2d]: %8d mempool\n",temp,k,pool.s_element);
-				list			= (u8*)*pool.access(list);
+				list			= pool.next(list);
 				pool.cs.Leave	();
 			}
 		}
@@ -274,13 +282,13 @@ void	xrMemory::mem_statistic	(LPCSTR fn)
 char*			xr_strdup		(const char* string)
 {	
 	VERIFY	(string);
-	u32		len			= u32(xr_strlen(string))+1	;
+	const size_t len = strlen(string) + 1;
 	char *	memory		= (char*)	Memory.mem_alloc( len
 #ifdef DEBUG_MEMORY_NAME
 		, "strdup"
 #endif // DEBUG_MEMORY_NAME
 	);
-	CopyMemory		(memory,string,len);
+	if (memory) CopyMemory(memory,string,len);
 	return	memory;
 }
 

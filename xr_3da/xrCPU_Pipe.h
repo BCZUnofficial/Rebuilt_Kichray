@@ -66,6 +66,9 @@ struct xrDispatchTable
 // Binder
 // NOTE: Engine calls function named "_xrBindPSGP"
 typedef void	__cdecl	xrBinder	(xrDispatchTable* T, u32 dwFeatures);
+#ifdef KR_STATIC_CPU
+extern "C" xrBinder xrBind_PSGP;
+#endif
 
 #undef MATRIX
 #endif

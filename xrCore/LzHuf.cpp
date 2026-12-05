@@ -6,6 +6,7 @@
 
 #include <io.h>
 #include <fcntl.h>
+#include <mutex>
 #include <sys\stat.h>
 
 #define MODULE
@@ -47,6 +48,7 @@ int son[T];				/* pointers to child nodes (son[], son[] + 1)			*/
 //typedef xr_vector<BYTE>	vecB;
 class LZfs {
 private:
+	u64 consumed_bits;
 	unsigned	getbuf;
 	unsigned	getlen;
 	
@@ -88,16 +90,30 @@ public:
 		
 		// bitwise input/output
 		getbuf = getlen = putbuf = putlen = 0;
+		consumed_bits = 0;
 	}
-	IC void		Init_Output(int _rsize) {
+	IC void		Init_Output(unsigned _rsize) {
 		// output
 		out_start	= (u8*)xr_malloc(_rsize);
-		out_end		= out_start + _rsize;
+		out_end		= out_start ? out_start + _rsize : NULL;
 		out_iterator= out_start;
 	}
+    bool reserve_decoded(u32 required, u32 limit) {
+        const u32 capacity = static_cast<u32>(out_end - out_start);
+        if (required <= capacity) return true;
+        const u32 used = static_cast<u32>(out_iterator - out_start);
+        const u32 next = _max(required, static_cast<u32>(_min(u64(limit), u64(capacity) * 2)));
+        u8* larger = static_cast<u8*>(xr_realloc(out_start, next));
+        if (!larger) return false;
+        out_start = larger;
+        out_iterator = larger + used;
+        out_end = larger + next;
+        return true;
+    }
 	IC u32		InputSize	() {
 		return u32(in_end-in_start);
 	}
+	bool input_exhausted() const { return consumed_bits > u64(in_end-in_start-4) * 8; }
 	IC u32		OutSize		() {
 		return u32(out_iterator-out_start);
 	}
@@ -122,6 +138,7 @@ public:
 		i = getbuf;
 		getbuf <<= 1;
 		getlen--;
+		++consumed_bits;
 		return (int)((i & 0x8000) >> 15);
 	}
 	
@@ -137,6 +154,7 @@ public:
 		i = getbuf;
 		getbuf <<= 8;
 		getlen -= 8;
+		consumed_bits += 8;
 		return (int)((i & 0xff00) >> 8);
 	}
 	
@@ -165,6 +183,7 @@ public:
 	}
 };
 static LZfs fs;
+static std::mutex codec_mutex;
 //************************** Internal FS
 IC void InitTree(void)  /* initialize trees */
 {
@@ -596,26 +615,27 @@ void Encode(void)  /* compression */
 	tim_size = textsize;
 }
 
-void Decode(void)  /* recover */
+bool Decode(void)  /* recover */
 {
-    int  i, j, k, r, c;
-    unsigned int  count;
-	
-    textsize =  (fs._getb());
-    textsize |= (fs._getb() << 8);
-    textsize |= (fs._getb() << 16);
-    textsize |= (fs._getb() << 24);
-    if (textsize == 0) return;
-	
-	fs.Init_Output(textsize);
-	
+    int i, j, k, r, c;
+    unsigned count;
+    if (fs.InputSize() < 4) return false;
+    textsize = 0;
+    for (unsigned shift = 0; shift < 32; shift += 8)
+        textsize |= static_cast<u32>(fs._getb()) << shift;
+    // A symbol consumes at least one bit and produces at most F bytes.
+    if (textsize > INT_MAX || textsize > u64(fs.InputSize() - 4) * 8 * F) return false;
+    fs.Init_Output(textsize ? _min(textsize, 65536u) : 1);
+    if (!fs.OutPointer()) return false;
     StartHuff();
     for (i = 0; i < N - F; i++)
         text_buf[i] = 0x20;
     r = N - F;
     for (count = 0; count < textsize; ) {
         c = DecodeChar();
+        if (fs.input_exhausted()) { fs.OutRelease(); return false; }
         if (c < 256) {
+            if (!fs.reserve_decoded(count + 1, textsize)) { fs.OutRelease(); return false; }
             fs._putb(c);
             text_buf[r++] = (unsigned char)c;
             r &= (N - 1);
@@ -623,6 +643,8 @@ void Decode(void)  /* recover */
         } else {
             i = (r - DecodePosition() - 1) & (N - 1);
             j = c - 255 + THRESHOLD;
+            if (fs.input_exhausted() || unsigned(j) > textsize - count ||
+                !fs.reserve_decoded(count + j, textsize)) { fs.OutRelease(); return false; }
             for (k = 0; k < j; k++) {
                 c = text_buf[(i + k) & (N - 1)];
                 fs._putb(c);
@@ -633,10 +655,12 @@ void Decode(void)  /* recover */
         }
     }
 	tim_size = count;
+    return true;
 }
 
 unsigned _writeLZ	(int hf, void* d, unsigned size)
 {
+    std::lock_guard<std::mutex> guard(codec_mutex);
 	u8*	start = (u8*) d;
 	fs.Init_Input(start,start+size);
 	
@@ -651,6 +675,7 @@ unsigned _writeLZ	(int hf, void* d, unsigned size)
 
 void _compressLZ	(u8** dest, unsigned* dest_sz, void* src, unsigned src_sz)
 {
+    std::lock_guard<std::mutex> guard(codec_mutex);
 	u8*	start = (u8*) src;
 	fs.Init_Input(start,start+src_sz);
     Encode();
@@ -660,26 +685,30 @@ void _compressLZ	(u8** dest, unsigned* dest_sz, void* src, unsigned src_sz)
 
 void _decompressLZ	(u8** dest, unsigned* dest_sz, void* src, unsigned src_sz)
 {
+    std::lock_guard<std::mutex> guard(codec_mutex);
 	u8*	start = (u8*) src;
 	fs.Init_Input(start,start+src_sz);
-    Decode();
+    if (!Decode()) { *dest = NULL; *dest_sz = 0; return; }
 	*dest		= fs.OutPointer();
 	*dest_sz	= fs.OutSize();
 }
 
 unsigned _readLZ	(int hf, void* &d, unsigned size)
 {
+    std::lock_guard<std::mutex> guard(codec_mutex);
 	// Read file in memory
+	if (size < 4 || size > INT_MAX) { d = NULL; return 0; }
 	u8*	data	= (u8*)xr_malloc(size);
-	_read	(hf,data,size);
+	if (!data || _read(hf,data,size) != static_cast<int>(size)) { xr_free(data); d = NULL; return 0; }
 	
 	fs.Init_Input(data,data+size);
 	
 	// Actual compression
-    Decode();
+    const bool ok = Decode();
 	
 	// Flush cache
 	xr_free	(data);
+	if (!ok) { d = NULL; return 0; }
 	d		= fs.OutPointer();
 	return fs.OutSize();
 }

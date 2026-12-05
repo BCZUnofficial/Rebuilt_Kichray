@@ -193,7 +193,11 @@ void CBulletManager::UpdateWorkload()
 	m_dwTimeRemainder	=	delta_time%m_dwStepTime;
 	
 	rq_storage.r_clear			();
+#ifdef KR_STATIC_GAME
+	const bool collect_water = IsNativeDX11Backend();
+#else
 	const bool collect_water = GetModuleHandleA("xrRender_R4.dll") != 0;
+#endif
 
 	for(int k=m_Bullets.size()-1; k>=0; k--){
 		SBullet& bullet = m_Bullets[k];

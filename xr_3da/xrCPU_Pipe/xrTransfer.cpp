@@ -10,7 +10,7 @@ void	__stdcall	xrTransfer_x86	(LPVOID vDest, LPVOID vSrc, u32 vCount, u32 vStrid
 	if (xform) 
 	{
 		LPBYTE	sit		= LPBYTE(vSrc);
-		LPBYTE	send	= sit+vCount*vStride;
+		LPBYTE	send	= sit+size_t(vCount)*vStride;
 		LPBYTE	dit		= LPBYTE(vDest);
 		DWORD	remain	= vStride-GeomBytes;		// 2fvector of 3 floats
 
@@ -53,7 +53,7 @@ void	__stdcall	xrTransfer_x86	(LPVOID vDest, LPVOID vSrc, u32 vCount, u32 vStrid
 			break;
 		}
 	} else {
-		CopyMemory	(vDest,vSrc,vCount*vStride);
+		CopyMemory	(vDest,vSrc,size_t(vCount)*vStride);
 	}
 
 	// Transfer indices (in 32bit lines)

@@ -1,121 +1,99 @@
 #include "stdafx.h"
 #include "stream_reader.h"
 
-void CStreamReader::construct				(
-		const HANDLE &file_mapping_handle,
-		const u32 &start_offset,
-		const u32 &file_size,
-		const u32 &archive_size,
-		const u32 &window_size
-	)
+void CStreamReader::construct(const HANDLE& mapping, const u32& base, const u32& size,
+    const u32& physical_size, const u32& window)
 {
-	m_file_mapping_handle		= file_mapping_handle;
-	m_start_offset				= start_offset;
-	m_file_size					= file_size;
-	m_archive_size				= archive_size;
-	m_window_size				= _max(window_size,FS.dwAllocGranularity);
-
-	map							(0);
+    if (!construct_region(mapping, base, size, physical_size, window)) R_ASSERT2(false, "invalid stream region");
 }
 
-void CStreamReader::destroy					()
+bool CStreamReader::construct_region(HANDLE mapping, u64 base, u32 size, u64 physical_size, u32 window)
 {
-	unmap						();
+    if (base > physical_size || size > physical_size - base || (size && !mapping))
+        return false;
+    m_file_mapping_handle = mapping;
+    m_start_offset = base;
+    m_file_size = size;
+    m_archive_size = physical_size;
+    m_window_size = _max(window, FS.dwAllocGranularity);
+    m_position = 0;
+    return !size || map(0);
 }
 
-void CStreamReader::map						(const u32 &new_offset)
+void CStreamReader::destroy() { unmap(); }
+
+void CStreamReader::unmap()
 {
-	VERIFY						(new_offset <= m_file_size);
-	m_current_offset_from_start	= new_offset;
-
-	u32							granularity = FS.dwAllocGranularity;
-	u32							start_offset = m_start_offset + new_offset;
-	u32							pure_start_offset = start_offset;
-	start_offset				= (start_offset/granularity)*granularity;
-
-	VERIFY						(pure_start_offset >= start_offset);
-	u32							pure_end_offset = m_window_size + pure_start_offset;
-	u32							end_offset = pure_end_offset/granularity;
-	if (pure_end_offset%granularity)
-		++end_offset;
-
-	end_offset					*= granularity;
-	if (end_offset > m_archive_size)
-		end_offset				= m_archive_size;
-	
-	m_current_window_size		= end_offset - start_offset;
-	m_current_map_view_of_file	= (u8*)
-		MapViewOfFile(
-			m_file_mapping_handle,
-			FILE_MAP_READ,
-			0,
-			start_offset,
-			m_current_window_size
-		);
-	m_current_pointer			= m_current_map_view_of_file;
-
-	u32							difference = pure_start_offset - start_offset;
-	m_current_window_size		-= difference;
-	m_current_pointer			+= difference;
-	m_start_pointer				= m_current_pointer;
+    if (m_current_map_view_of_file) UnmapViewOfFile(m_current_map_view_of_file);
+    m_current_map_view_of_file = NULL;
+    m_start_pointer = NULL;
+    m_current_window_size = 0;
 }
 
-void CStreamReader::advance					(const int &offset)
+bool CStreamReader::map(u32 offset)
 {
-	VERIFY						(m_current_pointer >= m_start_pointer);
-	VERIFY						(u32(m_current_pointer - m_start_pointer) <= m_current_window_size);
-	int							offset_inside_window = int(m_current_pointer - m_start_pointer);
-	if (offset_inside_window + offset >= (int)m_current_window_size) {
-		remap					(m_current_offset_from_start + offset_inside_window + offset);
-		return;
-	}
-
-	if (offset_inside_window + offset < 0) {
-		remap					(m_current_offset_from_start + offset_inside_window + offset);
-		return;
-	}
-
-	m_current_pointer			+= offset;
+    const u64 physical = m_start_offset + offset;
+    const u32 prefix = static_cast<u32>(physical % FS.dwAllocGranularity);
+    const u64 aligned = physical - prefix;
+    const size_t room = SIZE_MAX - prefix;
+    const u32 count = static_cast<u32>(_min(size_t(_min(m_window_size, m_file_size - offset)), room));
+    if (!count) return false;
+    unmap();
+    m_current_map_view_of_file = static_cast<u8*>(MapViewOfFile(m_file_mapping_handle, FILE_MAP_READ,
+        static_cast<DWORD>(aligned >> 32), static_cast<DWORD>(aligned), size_t(prefix) + count));
+    if (!m_current_map_view_of_file) return false;
+    m_start_pointer = m_current_map_view_of_file + prefix;
+    m_current_offset_from_start = offset;
+    m_current_window_size = count;
+    return true;
 }
 
-void CStreamReader::r						(void *_buffer, u32 buffer_size)
+bool CStreamReader::seek_to(u32 offset)
 {
-	VERIFY						(m_current_pointer >= m_start_pointer);
-	VERIFY						(u32(m_current_pointer - m_start_pointer) <= m_current_window_size);
-
-	int							offset_inside_window = int(m_current_pointer - m_start_pointer);
-	if (offset_inside_window + buffer_size < m_current_window_size) {
-		Memory.mem_copy			(_buffer,m_current_pointer,buffer_size);
-		m_current_pointer		+= buffer_size;
-		return;
-	}
-
-	u8							*buffer = (u8*)_buffer;
-	u32							elapsed_in_window = m_current_window_size - (m_current_pointer - m_start_pointer);
-
-	do {
-		Memory.mem_copy			(buffer,m_current_pointer,elapsed_in_window);
-		buffer					+= elapsed_in_window;
-		buffer_size				-= elapsed_in_window;
-		advance					(elapsed_in_window);
-
-		elapsed_in_window		= m_current_window_size;
-	}
-	while (m_current_window_size < buffer_size);
-
-	Memory.mem_copy				(buffer,m_current_pointer,buffer_size);
-	advance						(buffer_size);
+    if (offset > m_file_size) return false;
+    m_position = offset;
+    return true;
 }
 
-CStreamReader *CStreamReader::open_chunk	(const u32 &chunk_id)
+void CStreamReader::advance(const int& delta)
 {
-	BOOL						compressed;
-	u32							size = find_chunk(chunk_id,&compressed);
-	if (!size)
-		return					(0);
+    const s64 position = s64(m_position) + delta;
+    if (position < 0 || position > m_file_size) { R_ASSERT2(false, "stream advance outside file"); return; }
+    m_position = static_cast<u32>(position);
+}
 
-	R_ASSERT2					(!compressed,"cannot use CStreamReader on compressed chunks");
-	CStreamReader				*result = xr_new<CStreamReader>();
-	result->construct			(file_mapping_handle(),m_start_offset + tell(),size,m_archive_size,m_window_size);
-	return						(result);
+bool CStreamReader::try_read(void* buffer, u32 bytes)
+{
+    if (bytes > elapsed() || (bytes && !buffer)) return false;
+    u8* out = static_cast<u8*>(buffer);
+    while (bytes) {
+        if (m_position < m_current_offset_from_start || m_position - m_current_offset_from_start >= m_current_window_size) {
+            if (!map(m_position)) return false;
+        }
+        const u32 inside = m_position - m_current_offset_from_start;
+        const u32 count = _min(bytes, m_current_window_size - inside);
+        Memory.mem_copy(out, m_start_pointer + inside, count);
+        out += count;
+        m_position += count;
+        bytes -= count;
+    }
+    return true;
+}
+
+void CStreamReader::r(void* buffer, u32 bytes)
+{
+    if (!try_read(buffer, bytes)) R_ASSERT2(false, "unable to read stream range");
+}
+
+CStreamReader* CStreamReader::open_chunk(const u32& id)
+{
+    BOOL compressed = FALSE;
+    const u32 size = find_chunk(id, &compressed);
+    if (!size || compressed) return NULL;
+    CStreamReader* child = xr_new<CStreamReader>();
+    if (!child->construct_region(file_mapping_handle(), m_start_offset + tell(), size, m_archive_size, m_window_size)) {
+        child->close();
+        return NULL;
+    }
+    return child;
 }

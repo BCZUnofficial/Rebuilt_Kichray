@@ -241,7 +241,7 @@ public:
 };
 #endif
 //-----------------------------------------------------------------------
-void NativeRenderInitializeConsole()
+void XR_R4_ENTRY(NativeRenderInitializeConsole)()
 {
 	CMD3(CCC_Preset,	"_preset",				&ps_Preset,	qpreset_token	);
 

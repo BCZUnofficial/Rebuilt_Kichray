@@ -4,6 +4,7 @@
 #include "NativeSceneLod.h"
 #include "NativeWorldVertexStreamDX11.h"
 #include "NativeRainMath.h"
+#include <algorithm>
 #include <cstring>
 #include <exception>
 #include <limits>
@@ -91,31 +92,32 @@ struct NativeWorldLodDrawDX11::Impl
     }
     void Draw(u32 offset,u32 count,u32 primitives)
     {
-        // Source has 4096 quads in the common IB. This is a per-group limit,
-        // not a queue-size cap; the whole queue was already locked at once.
-        Require(count%4==0&&count/4<=QuadCount&&primitives==count/2,
-                "FLOD group exceeds the source common quad index buffer");
-        Require(offset<=u32((std::numeric_limits<s32>::max)()),"FLOD base vertex is outside the native draw API");
-        if(!rain_classification){
-            draw.base_vertex=s32(offset);draw.first_index=0;draw.index_count=primitives*3;
-            source->draw_statistics(count,primitives);
-            Check(geometry.Draw(draw),"FLOD native draw failed");return;
+        Require(count%4==0 && primitives==count/2, "FLOD material group has an invalid quad range");
+        const u32 quads=count/4;
+        if(rain_classification)
+            Require(quad_rain_cursor<=quad_rain_flags.size() && quads<=quad_rain_flags.size()-quad_rain_cursor,
+                    "FLOD rain metadata differs from source quad order");
+        // A material group can span more quads than the shared IB. Each draw
+        // reuses its indices from zero and advances in the ordered vertex stream.
+        for(u32 begin=0;begin<quads;){
+            const u32 capacity=(std::min)(u32(QuadCount),quads-begin);
+            u32 batch=capacity;
+            if(rain_classification){
+                const u32* flags=quad_rain_flags.data()+quad_rain_cursor+begin;
+                draw.rain_surface_flags=flags[0];
+                batch=1;
+                while(batch<capacity && flags[batch]==flags[0])++batch;
+            }
+            const std::uint64_t base=std::uint64_t(offset)+std::uint64_t(begin)*4;
+            Require(base<=u32((std::numeric_limits<s32>::max)()),"FLOD base vertex is outside the native draw API");
+            draw.base_vertex=s32(base);
+            draw.first_index=0;
+            draw.index_count=batch*6;
+            source->draw_statistics(batch*4,batch*2);
+            Check(geometry.Draw(draw),"FLOD native draw failed");
+            begin+=batch;
         }
-        const std::size_t quads=count/4;
-        Require(quad_rain_cursor+quads<=quad_rain_flags.size(),"FLOD rain metadata differs from source quad order");
-        // Preserve the source ordered stream/material groups. Split only adjacent
-        // rain classes inside this existing group; distant/rain-off groups remain one draw.
-        std::size_t begin=0;
-        while(begin<quads){
-            const u32 flags=quad_rain_flags[quad_rain_cursor+begin];
-            std::size_t end=begin+1;while(end<quads&&quad_rain_flags[quad_rain_cursor+end]==flags)++end;
-            const u32 vertices=u32(end-begin)*4,triangles=u32(end-begin)*2;
-            Require(offset+u32(begin)*4<=u32((std::numeric_limits<s32>::max)()),"FLOD split base vertex overflows");
-            draw.base_vertex=s32(offset+u32(begin)*4);draw.first_index=0;draw.index_count=triangles*3;draw.rain_surface_flags=flags;
-            source->draw_statistics(vertices,triangles);
-            Check(geometry.Draw(draw),"FLOD classified native draw failed");begin=end;
-        }
-        quad_rain_cursor+=quads;
+        if(rain_classification)quad_rain_cursor+=quads;
     }
     void AddLodVertices(u32 count){source->lod_statistics(count);}
     void ClearLods(){source->clear_lods(source->owner);}

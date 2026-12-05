@@ -4,6 +4,7 @@
 
 // #include "rt_lzo.h"
 #include "rt_lzo1x.h"
+#include "rt_compression_buffer.h"
 
 
 #define HEAP_ALLOC(var,size) \
@@ -19,29 +20,30 @@ void	rtc_initialize	()
 
 u32		rtc_csize		(u32 in)
 {
-	VERIFY			(in);
-	return			in + in/64 + 16 + 3;
+	const u64 bound = u64(in) + in / 16 + 64 + 3;
+	return bound <= u32(-1) ? static_cast<u32>(bound) : 0;
 }
 
 u32		rtc_compress	(void *dst, u32 dst_len, const void* src, u32 src_len)
 {
-	u32		out_size	= dst_len;
+	LzoCompressionBuffer output(dst, dst_len, src_len);
+	if (!output.data() || !src) return 0;
+	lzo_uint		out_size	= 0;
 	int r = lzo1x_1_compress	( 
 		(const lzo_byte *) src, (lzo_uint)	src_len, 
-		(lzo_byte *) dst,		(lzo_uintp) &out_size, 
+		(lzo_byte *) output.data(), &out_size,
 		rtc_wrkmem);
-	VERIFY	(r==LZO_E_OK);
-	return r == LZO_E_OK ? out_size : 0;
+	return output.finish(r, out_size);
 }
 u32		rtc_decompress	(void *dst, u32 dst_len, const void* src, u32 src_len)
 {
-	u32		out_size	= dst_len;
-	int r = lzo1x_decompress	( 
+	lzo_uint		out_size	= dst_len;
+	if (!dst || !src || !src_len) return 0;
+	int r = lzo1x_decompress_safe	( 
 		(const lzo_byte *) src, (lzo_uint)	src_len,
-		(lzo_byte *) dst,		(lzo_uintp) &out_size,
+		(lzo_byte *) dst,		&out_size,
 		rtc_wrkmem);
-	VERIFY	(r==LZO_E_OK);
-	return	out_size;
+	return r == LZO_E_OK && out_size <= dst_len ? static_cast<u32>(out_size) : 0;
 }
 
 

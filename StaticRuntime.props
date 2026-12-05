@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <KichRayStaticGame Condition="'$(KichRayStaticGroup)'=='Game' Or '$(KichRayStaticGroup)'=='All'">true</KichRayStaticGame>
+    <KichRayArchive Condition="'$(MSBuildProjectName)'=='xrCPU_Pipe'">true</KichRayArchive>
+    <KichRayArchive Condition="'$(KichRayStaticGame)'=='true' And ('$(MSBuildProjectName)'=='xrGame' Or '$(MSBuildProjectName)'=='xrRender_R4')">true</KichRayArchive>
+    <KichRayArchive Condition="'$(KichRayStaticGroup)'=='All' And '$(ConfigurationType)'=='DynamicLibrary'">true</KichRayArchive>
+    <ConfigurationType Condition="'$(KichRayArchive)'=='true'">StaticLibrary</ConfigurationType>
+    <OutDir Condition="'$(KichRayArchive)'=='true'">$(xrLibDir)</OutDir>
+    <KichRayStaticDefines>KR_STATIC_CPU</KichRayStaticDefines>
+    <KichRayStaticDefines Condition="'$(KichRayStaticGame)'=='true'">$(KichRayStaticDefines);KR_STATIC_GAME</KichRayStaticDefines>
+    <KichRayStaticDefines Condition="'$(KichRayStaticGroup)'=='All'">$(KichRayStaticDefines);KR_STATIC_SERVICES</KichRayStaticDefines>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile><PreprocessorDefinitions>$(KichRayStaticDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+  </ItemDefinitionGroup>
+</Project>

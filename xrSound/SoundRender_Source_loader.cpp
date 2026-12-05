@@ -10,22 +10,27 @@
 //	SEEK_SET	0	File beginning
 //	SEEK_CUR	1	Current file pointer position
 //	SEEK_END	2	End-of-file
-int ov_seek_func(void *datasource, s64 offset, int whence)	
+int ov_seek_func(void* datasource, s64 offset, int whence)
 {
-	switch (whence){
-	case SEEK_SET: ((IReader*)datasource)->seek((int)offset);	 break;
-	case SEEK_CUR: ((IReader*)datasource)->advance((int)offset); break;
-	case SEEK_END: ((IReader*)datasource)->seek((int)offset + ((IReader*)datasource)->length()); break;
-	}
-	return 0; 
+    IReader* reader = static_cast<IReader*>(datasource);
+    int base;
+    switch (whence) {
+    case SEEK_SET: base = 0; break;
+    case SEEK_CUR: base = reader->tell(); break;
+    case SEEK_END: base = reader->length(); break;
+    default: return -1;
+    }
+    if (offset < -s64(base) || offset > s64(reader->length() - base)) return -1;
+    reader->seek(base + static_cast<int>(offset));
+    return 0;
 }
-size_t ov_read_func(void *ptr, size_t size, size_t nmemb, void *datasource)
-{ 
-	IReader* F			= (IReader*)datasource; 
-	size_t exist_block	= _max(0ul,iFloor(F->elapsed()/(float)size));
-	size_t read_block	= _min(exist_block,nmemb);
-	F->r				(ptr,(int)(read_block*size));	
-	return read_block;
+size_t ov_read_func(void* ptr, size_t size, size_t nmemb, void* datasource)
+{
+    IReader* reader = static_cast<IReader*>(datasource);
+    if (!size) return 0;
+    const size_t count = _min(static_cast<size_t>(reader->elapsed()) / size, nmemb);
+    if (count) reader->r(ptr, static_cast<int>(count * size));
+    return count;
 }
 int ov_close_func(void *datasource)									
 {	

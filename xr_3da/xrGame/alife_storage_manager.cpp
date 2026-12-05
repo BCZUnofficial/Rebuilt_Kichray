@@ -7,7 +7,6 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
-#include <memory>
 #include "xrMessages.h"
 #include "alife_storage_manager.h"
 #include "alife_simulator_header.h"
@@ -20,7 +19,7 @@
 #include "xrserver.h"
 #include "level.h"
 #include "../x_ray.h"
-#include "saved_game_wrapper.h"
+#include "saved_game_data.h"
 #include "string_table.h"
 #include "../igame_persistent.h"
 #include "../Environment.h"
@@ -66,10 +65,8 @@ bool CALifeStorageManager::save(LPCSTR save_name, bool update_name)
     }
     string_path path;
     FS.update_path(path, "$game_saves$", filename);
-    const u32 header_size = 3 * sizeof(u32);
     u32 source_count;
     u32 dest_count;
-    std::unique_ptr<u8[]> record;
 	{
 		CMemoryWriter			stream;
 		header().save			(stream);
@@ -86,24 +83,11 @@ bool CALifeStorageManager::save(LPCSTR save_name, bool update_name)
         stream.close_chunk();
 
 		source_count			= stream.tell();
-        const u32 capacity = rtc_csize(source_count);
-        if (capacity < source_count || capacity > u32(-1) - header_size) {
-            Msg("! Save is too large for '%s'", path);
+        const char* error = SavedGameData::write(path, stream.pointer(), source_count, dest_count);
+        if (error) {
+            Msg("! Failed to save '%s': %s", path, error);
             return false;
         }
-        record.reset(new u8[header_size + capacity]);
-        const u32 header[] = { u32(-1), ALIFE_VERSION, source_count };
-        memcpy(record.get(), header, sizeof(header));
-        dest_count = rtc_compress(record.get() + header_size, capacity, stream.pointer(), source_count);
-        if (!dest_count || dest_count > capacity) {
-            Msg("! Failed to compress saved game '%s'", path);
-            return false;
-        }
-    }
-
-    if (!FS.write_file_atomic(path, record.get(), header_size + dest_count)) {
-        Msg("! Failed to write saved game '%s'", path);
-        return false;
     }
 
     if (update_name)
@@ -111,7 +95,7 @@ bool CALifeStorageManager::save(LPCSTR save_name, bool update_name)
     strcpy_s(g_last_saved_game, slot);
     ++m_published_saves;
 #ifdef DEBUG
-    Msg("* Game %s is successfully saved to file '%s' (%u bytes compressed to %u)", filename, path, source_count, header_size + dest_count);
+    Msg("* Game %s is successfully saved to file '%s' (%u bytes compressed to %u)", filename, path, source_count, dest_count);
 #else
     Msg("* Game %s is successfully saved to file '%s'", filename, path);
 #endif
@@ -181,7 +165,14 @@ bool CALifeStorageManager::load	(LPCSTR save_name)
 		return					(false);
 	}
 
-	CHECK_OR_EXIT				(CSavedGameWrapper::valid_saved_game(*stream),make_string("%s\nSaved game version mismatch or saved game is corrupted",file_name));
+	SavedGameData payload;
+	const char* error = payload.decode(*stream);
+	FS.r_close(stream);
+	if (error) {
+		Msg("! Cannot load saved game '%s': %s", file_name, error);
+		strcpy(m_save_name, save);
+		return false;
+	}
 
 	string512					temp;
 	strconcat					(sizeof(temp),temp,CStringTable().translate("st_loading_saved_game").c_str()," \"",m_save_name,"\"");
@@ -190,12 +181,7 @@ bool CALifeStorageManager::load	(LPCSTR save_name)
 	unload						();
 	reload						(m_section);
 
-	u32							source_count = stream->r_u32();
-	void						*source_data = xr_malloc(source_count);
-	rtc_decompress				(source_data,source_count,stream->pointer(),stream->length() - 3*sizeof(u32));
-	FS.r_close					(stream);
-	load						(source_data, source_count, file_name);
-	xr_free						(source_data);
+	load(payload.data, payload.size, file_name);
 
 	groups().on_after_game_load	();
 

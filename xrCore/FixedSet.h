@@ -20,15 +20,16 @@ private:
 	u32			pool;
 	u32			limit;
 
-	IC u32		Size(u32 Count)
+	IC size_t		Size(u32 Count)
 	{	return Count*sizeof(TNode);	}
 
 	void		Realloc()
 	{
-		u32	newLimit = limit + SG_REALLOC_ADVANCE;
-		VERIFY(newLimit%SG_REALLOC_ADVANCE == 0);
+		if (limit > u32(-1) - SG_REALLOC_ADVANCE) throw std::bad_alloc();
+		const u32 newLimit = limit + SG_REALLOC_ADVANCE;
+		if (newLimit > size_t(-1) / sizeof(TNode)) throw std::bad_alloc();
 		TNode*	newNodes = (TNode*)allocator::alloc(sizeof(TNode)*newLimit);
-		VERIFY(newNodes);
+		if (!newNodes) throw std::bad_alloc();
 
 		ZeroMemory(newNodes, Size(newLimit));
 		if (limit) CopyMemory(newNodes, nodes, Size(limit));
@@ -48,7 +49,7 @@ private:
 				Nnew->right		= newNodes + Rid;
 			}
 		}
-		if (nodes) allocator:dealloc(nodes);
+		if (nodes) allocator::dealloc(nodes);
 
 		nodes = newNodes;
 		limit = newLimit;
@@ -89,7 +90,7 @@ public:
 		nodes	= 0; 
 	}
 	~FixedSET() {
-		allocator:dealloc(nodes);
+		allocator::dealloc(nodes);
 	}
 	IC TNode*	insert(const K& k) {
 		if (pool) {

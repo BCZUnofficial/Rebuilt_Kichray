@@ -101,6 +101,106 @@ float VisibleContinuation(int2 tap, int2 step_xy, float z, float sample_z, float
     return smoothstep(0.0,1.0,(lo+hi)*0.5);
 }
 
+float RayDepth(int2 pixel, float2 span, float t)
+{
+    return DepthAt(pixel + int2(round(span*t)));
+}
+
+// Keep the bracket on the visible foreground. A projected receiver plane has
+// linear device depth, so the same test works on walls and sloping floors.
+bool InFrontOfPlanes(float depth, float t, float2 receiver, float2 background, float near_limit)
+{
+    return depth > near_limit && depth < min(1.0,min(receiver.x+receiver.y*t,background.x+background.y*t));
+}
+
+float2 RayBoundary(int2 pixel, float2 span, float2 receiver, float2 background, float near_limit,
+                   float outside, float inside)
+{
+    [unroll] for (int j=0; j<4; ++j)
+    {
+        float mid = 0.5*(outside+inside);
+        float raw = RayDepth(pixel,span,mid);
+        if (InFrontOfPlanes(raw,mid,receiver,background,near_limit)) inside = mid;
+        else outside = mid;
+    }
+    return float2(outside,inside);
+}
+
+float Elevation(float2 direction)
+{
+    return direction.y*rsqrt(max(1.e-12,dot(direction,direction)));
+}
+
+// A depth step has finite angular thickness. Integrate the projected chord
+// of the surface; a convex front that bows out of the chord also establishes
+// a finite thickness. A planar face has zero sagitta.
+bool FiniteOccluder(int2 pixel, float2 span, float lo, float hit, float first_raw, float3 last_hit, float2 receiver,
+                    float2 ray, float2 scale, float z, float3 view, float3 azimuth,
+                    float facing, float tilt, float radius, out float obscurance)
+{
+    obscurance = 0;
+    float near_limit = z > radius ? ao_params.x+ao_params.y/(z-radius) : -1.0;
+    float2 entry = RayBoundary(pixel,span,receiver,receiver,near_limit,lo,hit);
+    float raw_a = RayDepth(pixel,span,entry.y);
+    float z_a = ViewDepth(raw_a);
+    float t_inner = min(1.0,entry.y+max(1.25/length(span),entry.y-entry.x));
+    float raw_inner = RayDepth(pixel,span,t_inner);
+    float delta = receiver.x+receiver.y*entry.y-raw_a;
+    // At a continuous crease the apparent depth jump is fully explained by
+    // the front slope across the last pixel. It stays on the solid horizon.
+    float slope = max(0.0,raw_a-raw_inner+receiver.y*(t_inner-entry.y));
+    if (delta-slope <= 0.018*radius*abs(ao_params.y)/(z*z_a) || z_a < z-radius) return false;
+    float2 background = receiver;
+    float solid_behind = 0.0;
+    if (last_hit.x > hit)
+    {
+        // A visible corner beyond the prop can still set the solid horizon.
+        // Its tangent extends behind the first hit. A convex front surface
+        // extends in front of itself under the same test.
+        float u = min(last_hit.x-hit,max(2.0/length(span),0.035));
+        float left = last_hit.y-RayDepth(pixel,span,last_hit.x-u);
+        float right = RayDepth(pixel,span,last_hit.x+u)-last_hit.y;
+        float slope_at_tail = (abs(left)<abs(right)?left:right)/u;
+        float2 tail_plane = float2(last_hit.y-slope_at_tail*last_hit.x,slope_at_tail);
+        float tolerance = 0.035*radius*abs(ao_params.y)/(z*z_a);
+        if (tail_plane.x+tail_plane.y*hit > first_raw+tolerance && tail_plane.x >= receiver.x-tolerance)
+        {
+            background = tail_plane-float2(0.25*tolerance,0);
+            solid_behind = last_hit.z;
+        }
+    }
+    float end = 1.0;
+    float raw_b = RayDepth(pixel,span,end);
+    if (!InFrontOfPlanes(raw_b,end,receiver,background,near_limit))
+    {
+        end = RayBoundary(pixel,span,receiver,background,near_limit,1.0,hit).y;
+        raw_b = RayDepth(pixel,span,end);
+    }
+    float t_mid = 0.5*(entry.y+end);
+    float3 a = ToSample(ray,span*scale*entry.y,z,z_a);
+    float3 b = ToSample(ray,span*scale*end,z,ViewDepth(raw_b));
+    float3 mid = ToSample(ray,span*scale*t_mid,z,ViewDepth(RayDepth(pixel,span,t_mid)));
+    float3 c = (a+b)*0.5;
+    float2 center = float2(dot(c,azimuth),dot(c,view));
+    float2 axis = float2(dot(b-a,azimuth),dot(b-a,view))*0.5;
+    float sag = clamp(dot(mid-c,view),0.0,length(axis));
+    // Tangents from the receiver to the elliptical section. A flat section
+    // reduces to the directions of its two measured endpoints.
+    float A = max(center.x*center.x-axis.x*axis.x,0.0);
+    float B = center.x*center.y-axis.x*axis.y;
+    float C = center.y*center.y-axis.y*axis.y-sag*sag;
+    float disc = sqrt(max(0.0,B*B-A*C));
+    float2 upper = float2(A,B+disc), lower = float2(B+disc,C);
+    float hi = max(Elevation(upper),max(Elevation(center-axis),Elevation(center+axis)));
+    float low = min(Elevation(lower),min(Elevation(center-axis),Elevation(center+axis)));
+    float tangent = -tilt*rsqrt(max(1.e-6,tilt*tilt+facing*facing));
+    low = max(low,tangent);
+    float mean_sine = 0.5*(hi+low);
+    float cosine = saturate(facing*mean_sine+tilt*sqrt(saturate(1.0-mean_sine*mean_sine)));
+    obscurance = max(solid_behind,max(0.0,hi-low)*2.0*cosine*saturate(1.0-dot(c,c)/(radius*radius)));
+    return true;
+}
+
 float WorldVisibility(int2 pixel, float raw)
 {
     float radius = ao_params.z;
@@ -131,19 +231,38 @@ float WorldVisibility(int2 pixel, float raw)
     projected *= min(1.0, max(24.0,0.06*ao_raster.y) / max(projected.x,projected.y));
     const float2 direction[4] = {float2(0.92388,0.38268),float2(-0.38268,0.92388),
                                  float2(-0.92388,-0.38268),float2(0.38268,-0.92388)};
-    const float steps[4] = {0.045,0.14,0.42,0.82};
+    const float steps[4] = {0.045,0.14,0.42,1.0};
     float occlusion = 0.0;
-    [unroll] for (int i=0; i<4; ++i)
+    bool finite_found = false;
+    [loop] for (int i=0; i<8; ++i)
     {
-        float2 span = direction[i]*projected;
+        if (i == 4)
+        {
+            if (!finite_found || ((pixel.x^pixel.y)&1) == 0) break;
+            occlusion = 0;
+        }
+        float2 axis = direction[i&3];
+        if (i >= 4) axis = 0.70710678*float2(axis.x-axis.y,axis.x+axis.y);
+        float2 span = axis*projected;
         float3 azimuth = float3(span*scale,0);
         azimuth = normalize(azimuth - view*dot(azimuth,view));
         float tilt = dot(normal,azimuth);
         float horizon = -tilt * rsqrt(max(1e-6,tilt*tilt + facing*facing)) + 0.025;
+        float base_horizon = horizon;
+        float receiver_slope = ao_params.y*dot(normal.xy,span*scale)/(z*min(-1.e-4,dot(normal,float3(ray,1))));
+        float2 receiver = float2(raw-0.007*radius*abs(ao_params.y)/(z*z),receiver_slope);
+        float solid = 0, previous_raw = raw, solid_before = 0;
+        float3 candidate = 0;
+        float first_raw = 0;
+        bool starts_on_receiver = false;
+        float3 last_hit = 0;
         [loop] for (int k=0; k<4; ++k)
         {
             int2 offset = int2(round(span*steps[k]));
             float sample_raw = DepthAt(pixel+offset);
+            float lo = k == 0 ? 0.0 : steps[max(k-1,0)];
+            float previous_gap = max(0.0,receiver.x+receiver.y*lo-previous_raw);
+            previous_raw = sample_raw;
             if (sample_raw >= 1.0) continue;
             float sample_z = ViewDepth(sample_raw);
             bool hidden = sample_z < z-radius;
@@ -155,16 +274,59 @@ float WorldVisibility(int2 pixel, float raw)
             float d2 = dot(d,d);
             if (d2 < 1e-9 || d2 >= radius*radius || dot(d,normal) <= 0.008*radius) continue;
             float rise = dot(view,d)*rsqrt(d2);
+            float gap = receiver.x+receiver.y*steps[k]-sample_raw;
+            float jump = gap-previous_gap;
+            // A rough receiver can drift slightly above its local plane before
+            // the ray reaches the foreground. Bracket the measured depth step
+            // between the two samples, including on an oblique receiving wall.
+            if (!hidden && candidate.y == 0 && previous_gap < 0.5*gap && rise>horizon &&
+                jump*z*sample_z > abs(ao_params.y)*0.035*radius)
+            {
+                candidate = float3(lo,steps[k],previous_gap+0.28*jump);
+                first_raw = sample_raw;
+                starts_on_receiver = previous_gap == 0;
+                solid_before = solid;
+            }
             float r2 = d2 / (radius*radius);
             // Tight contact and broad ambient shading share the same samples.
             float weight = 0.88*(1.0-r2) + 0.12*saturate(1.0-16.0*r2);
             [branch] if (!hidden && k == 3 && rise > horizon)
                 weight *= VisibleContinuation(pixel+offset,offset,z,sample_z,sample_raw,radius);
-            occlusion += max(0.0,rise-horizon)*weight;
+            solid += max(0.0,rise-horizon)*weight;
+            if (!hidden) last_hit = float3(steps[k],sample_raw,max(0.0,rise-base_horizon)*weight);
             horizon = max(horizon,rise);
         }
+        [branch] if (candidate.y != 0)
+        {
+            float2 layer = receiver - float2(candidate.z,0);
+            float sheet = 0;
+            bool finite = FiniteOccluder(pixel,span,candidate.x,candidate.y,first_raw,last_hit,layer,
+                                         ray,scale,z,view,azimuth,facing,tilt,radius,sheet);
+            // If the original plane brackets the same blocker, its visible
+            // angular thickness also limits the shadow from the shifted plane.
+            [branch] if (starts_on_receiver)
+            {
+                float plane_sheet = 0;
+                if (FiniteOccluder(pixel,span,candidate.x,candidate.y,first_raw,last_hit,receiver,
+                                   ray,scale,z,view,azimuth,facing,tilt,radius,plane_sheet))
+                {
+                    sheet = finite ? min(sheet,plane_sheet) : plane_sheet;
+                    finite = true;
+                }
+            }
+            if (finite)
+            {
+                solid = max(solid_before,sheet);
+                finite_found = true;
+            }
+        }
+        occlusion += solid;
     }
-    return saturate(1.0 - 0.25*ao_params.w*occlusion);
+    // Private CS -> PS target: seven bits of occlusion, one bit for a finite
+    // blocker. White represents clear sky. R8 UNORM and R32F use the same code.
+    uint amount = uint(round(saturate(0.25 * ao_params.w * occlusion) * 127.0));
+    uint packed = (amount << 1) | (finite_found ? 1u : 0u);
+    return 1.0 - float(packed) * (1.0 / 255.0);
 }
 
 [numthreads(8,8,1)]

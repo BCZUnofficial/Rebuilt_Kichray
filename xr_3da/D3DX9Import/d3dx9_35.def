@@ -1,0 +1,19 @@
+LIBRARY d3dx9_35.dll
+EXPORTS
+D3DXCheckVersion
+D3DXDeclaratorFromFVF
+D3DXFindShaderComment
+D3DXGetDeclLength
+D3DXGetDeclVertexSize
+D3DXGetDriverLevel
+D3DXGetFVFVertexSize
+D3DXMatrixInverse
+D3DXMatrixMultiply
+D3DXMatrixOrthoOffCenterLH
+D3DXMatrixTranslation
+D3DXMatrixTranspose
+D3DXPlaneNormalize
+D3DXPlaneTransform
+D3DXVec3Normalize
+D3DXVec3TransformCoordArray
+D3DXVec3TransformNormal

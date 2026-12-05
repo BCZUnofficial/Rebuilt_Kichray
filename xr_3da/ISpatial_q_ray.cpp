@@ -13,7 +13,7 @@
 struct	_MM_ALIGN16		vec_t	: public Fvector3	{ 
 	float		pad; 
 };
-vec_t	vec_c	( float _x, float _y, float _z)	{ vec_t v; v.x=_x;v.y=_y;v.z=_z;v.pad=0; return v; }
+static vec_t	vec_c	( float _x, float _y, float _z)	{ vec_t v; v.x=_x;v.y=_y;v.z=_z;v.pad=0; return v; }
 struct _MM_ALIGN16		aabb_t	{ 
 	vec_t		min;
 	vec_t		max;

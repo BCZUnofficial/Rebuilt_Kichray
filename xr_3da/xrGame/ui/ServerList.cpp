@@ -19,8 +19,8 @@ CGameSpy_Browser* g_gs_browser = NULL;
 
 CServerList::CServerList()
 {
-	m_GSBrowser	= MainMenu()->GetGS()->m_pGS_SB;
-	m_GSBrowser->Init(this);
+	m_GSBrowser = MainMenu()->GetGS() ? MainMenu()->GetGS()->m_pGS_SB : NULL;
+	if (m_GSBrowser) m_GSBrowser->Init(this);
 
 	for (int i = 0; i<LST_COLUMN_COUNT; i++)
 		AttachChild(&m_header_frames[i]);
@@ -63,7 +63,7 @@ CServerList::~CServerList()
 {
 	xr_delete			(m_pAnimation);
 	xr_delete			(m_message_box);
-	m_GSBrowser->Clear	();
+	if (m_GSBrowser) m_GSBrowser->Clear();
 
 	DestroySrvItems		();
 };
@@ -109,7 +109,7 @@ void CServerList::Update()
 bool CServerList::NeedToRefreshCurServer	()
 {
 	int SvId = m_list[LST_SERVER].GetSelectedItem();
-	if (-1 == SvId)
+	if (!m_GSBrowser || -1 == SvId)
 		return false;
 	CUIListItemServer* pItem = (CUIListItemServer*)m_list[LST_SERVER].GetItem(SvId);
 	return m_GSBrowser->HasAllKeys(pItem->GetInfo()->info.Index) == false;
@@ -457,6 +457,7 @@ void CServerList::InitFromXml(CUIXml& xml_doc, LPCSTR path)
 
 void CServerList::ConnectToSelected()
 {
+	if (!m_GSBrowser) return;
 	int sel = m_list[LST_SERVER].GetSelectedItem();
 	if (-1 == sel)
 		return;

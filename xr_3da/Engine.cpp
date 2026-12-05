@@ -27,11 +27,16 @@ extern	void msCreate		(LPCSTR name);
 void CEngine::Initialize	(void)
 {
 	// Bind PSGP
+#ifdef KR_STATIC_CPU
+	xrBind_PSGP(&PSGP, CPU::ID.feature & CPU::ID.os_support);
+	Msg("* CPU dispatch bound: linked xrCPU_Pipe");
+#else
 	hPSGP		= LoadLibrary("xrCPU_Pipe.dll");
 	R_ASSERT	(hPSGP);
 	xrBinder*	bindCPU	= (xrBinder*)	GetProcAddress(hPSGP,"xrBind_PSGP");	R_ASSERT(bindCPU);
 	bindCPU		(&PSGP, CPU::ID.feature & CPU::ID.os_support);
 
+#endif
 	// Other stuff
 	Engine.Sheduler.Initialize			( );
 	// 
@@ -49,10 +54,14 @@ void CEngine::Destroy	()
 #endif // DEBUG_MEMORY_MANAGER
 	Engine.External.Destroy				( );
 	
+#ifdef KR_STATIC_CPU
+	ZeroMemory(&PSGP, sizeof(PSGP));
+#else
 	if (hPSGP)	
 	{ 
 		FreeLibrary	(hPSGP); 
 		hPSGP		=0; 
 		ZeroMemory	(&PSGP,sizeof(PSGP));
 	}
+#endif
 }

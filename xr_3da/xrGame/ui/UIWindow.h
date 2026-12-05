@@ -2,8 +2,9 @@
 #include "../xr_level_controller.h"
 class CUIWindow;
 
-struct _12b	{ DWORD _[3]; };
-extern poolSS< _12b, 128>	ui_allocator;
+// The child-list node holds previous, next and the window pointer.
+struct UIListNodeStorage { void* pointers[3]; };
+extern poolSS< UIListNodeStorage, 128>	ui_allocator;
 
 
 template <class T>
@@ -29,7 +30,9 @@ public:
 	template<class _Other>	uialloc<T>&				operator=		(const uialloc<_Other>&)					{	return (*this);	}
 							pointer					allocate		(size_type n, const void* p=0) const	
 							{	VERIFY(1==n);
-								return (pointer) ui_allocator.create();	
+								static_assert(sizeof(T) <= sizeof(UIListNodeStorage) && alignof(T) <= alignof(UIListNodeStorage),
+                                    "UI list pool cannot hold this node");
+                                return (pointer) ui_allocator.create();	
 							};
 							char*			__charalloc		(size_type n)							
 							{	VERIFY	(1==n);
@@ -38,13 +41,13 @@ public:
 							void					deallocate		(pointer p, size_type n) const			
 							{	
 								VERIFY(1==n);
-								_12b* p_ = (_12b*)p;
+								UIListNodeStorage* p_ = (UIListNodeStorage*)p;
 								ui_allocator.destroy	(p_);				
 							}
 							void					deallocate		(void* p, size_type n) const		
 							{	
 								VERIFY(1==n);
-								_12b* p_ = (_12b*)p;
+								UIListNodeStorage* p_ = (UIListNodeStorage*)p;
 								ui_allocator.destroy	(p_);				
 							}
 							void					construct		(pointer p, const T& _Val)				{	std::_Construct(p, _Val);	}

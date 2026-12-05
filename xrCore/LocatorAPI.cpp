@@ -178,7 +178,7 @@ XRCORE_API void _dump_open_files(int mode)
 		}
 	}
 	if(bShow)
-		Log("----total count=",g_open_files.size());
+		Msg("----total count=%zu",g_open_files.size());
 }
 
 CLocatorAPI::CLocatorAPI()
@@ -261,125 +261,130 @@ void CLocatorAPI::Register		(LPCSTR name, u32 vfs, u32 crc, u32 ptr, u32 size_re
 	}
 }
 
-IReader* open_chunk(void* ptr, u32 ID)	
+namespace
 {
-	BOOL			res;
-	u32				dwType, dwSize;
-	DWORD			read_byte;
-	u32 pt			= SetFilePointer(ptr,0,0,FILE_BEGIN); VERIFY(pt!=INVALID_SET_FILE_POINTER);
-	while (true){
-		res			= ReadFile	(ptr,&dwType,4,&read_byte,0); 
-		VERIFY(res&&(read_byte==4));
-		res			= ReadFile	(ptr,&dwSize,4,&read_byte,0); 
-		VERIFY(res&&(read_byte==4));
-		if ((dwType&(~CFS_CompressMark)) == ID) {
-			u8* src_data	= xr_alloc<u8>(dwSize);
-			res				= ReadFile	(ptr,src_data,dwSize,&read_byte,0); VERIFY(res&&(read_byte==dwSize));
-			if (dwType&CFS_CompressMark) {
-				BYTE*			dest;
-				unsigned		dest_sz;
-				if (g_temporary_stuff)
-					g_temporary_stuff	(src_data,dwSize,src_data);
-				_decompressLZ	(&dest,&dest_sz,src_data,dwSize);
-				xr_free			(src_data);
-				return xr_new<CTempReader>(dest,dest_sz,0);
-			} else {
-				return xr_new<CTempReader>(src_data,dwSize,0);
-			}
-		}else{ 
-			pt		= SetFilePointer(ptr,dwSize,0,FILE_CURRENT); 
-			if (pt==INVALID_SET_FILE_POINTER) return 0;
-		}
-	}
-	return 0;
+IReader* read_archive_directory(HANDLE handle, u64 length, DUMMY_STUFF* decode)
+{
+    u64 offset = 0;
+    while (length - offset >= 2 * sizeof(u32)) {
+        LARGE_INTEGER position;
+        position.QuadPart = offset;
+        u32 chunk[2];
+        DWORD read;
+        if (!SetFilePointerEx(handle, position, NULL, FILE_BEGIN) ||
+            !ReadFile(handle, chunk, sizeof(chunk), &read, NULL) || read != sizeof(chunk))
+            return NULL;
+        offset += sizeof(chunk);
+        const u32 size = chunk[1];
+        if (size > length - offset) return NULL;
+        if ((chunk[0] & ~CFS_CompressMark) == 1) {
+            if (size > INT_MAX) return NULL;
+            u8* data = xr_alloc<u8>(size ? size : 1);
+            if (!data || !ReadFile(handle, data, size, &read, NULL) || read != size) {
+                xr_free(data);
+                return NULL;
+            }
+            if (!(chunk[0] & CFS_CompressMark)) return xr_new<CTempReader>(data, size, 0);
+            if (decode) decode(data, size, data);
+            u8* plain;
+            u32 plain_size;
+            _decompressLZ(&plain, &plain_size, data, size);
+            xr_free(data);
+            return plain ? xr_new<CTempReader>(plain, plain_size, 0) : NULL;
+        }
+        offset += size;
+    }
+    return NULL;
+}
+
+struct archive_record
+{
+    u32 size, packed, crc, offset;
+    string256 path;
 };
 
-
-void CLocatorAPI::ProcessArchive(LPCSTR _path, LPCSTR base_path)
+bool read_archive_record(IReader& reader, LPCSTR base, u64 length, archive_record& entry)
 {
-	// find existing archive
-	shared_str path				= _path;
-
-	for (archives_it it=archives.begin(); it!=archives.end(); ++it)
-		if (it->path==path)	
-				return;
-
-	DUMMY_STUFF	*g_temporary_stuff_subst = NULL;
-	if( strstr(_path,".xdb") )
-	{
-		g_temporary_stuff_subst		= g_temporary_stuff;
-		g_temporary_stuff			= NULL;
-	}
-	// open archive
-	archives.push_back		(archive());
-	archive& A				= archives.back();
-	A.path					= path;
-	// Open the file
-	A.hSrcFile		= CreateFile		(*path, GENERIC_READ, FILE_SHARE_READ|FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
-	R_ASSERT							(A.hSrcFile!=INVALID_HANDLE_VALUE);
-	A.hSrcMap		= CreateFileMapping	(A.hSrcFile, 0, PAGE_READONLY, 0, 0, 0);
-	R_ASSERT							(A.hSrcMap!=INVALID_HANDLE_VALUE);
-	A.size			= GetFileSize		(A.hSrcFile,0);
-	R_ASSERT							(A.size>0);
-
-	// Create base path
-	string_path			base;
-	if(!base_path)
-	{
-		strcpy_s			(base,sizeof(base),*path);
-		if (strext(base))	*strext(base)	= 0;
-	}else
-	{
-		strcpy_s			(base,sizeof(base),base_path);
-	}
-	strcat				(base,"\\");
-
-	// Read headers
-	IReader* hdr		= open_chunk(A.hSrcFile,1); R_ASSERT(hdr);
-	RStringVec	fv;
-	while (!hdr->eof())
-	{
-		string_path		name,full;
 #ifndef PROTECTED_BUILD
-		hdr->r_stringZ	(name,sizeof(name));
-		u32 crc			= hdr->r_u32();
-		u32 ptr			= hdr->r_u32();
-		u32 size_real	= hdr->r_u32();
-		u32 size_compr	= hdr->r_u32();
-#else // PROTECTED_BUILD
-		string1024		buffer_start;
-		u16				buffer_size	= hdr->r_u16();
-		VERIFY			(buffer_size < sizeof(name) + 4*sizeof(u32));
-		VERIFY			(buffer_size < sizeof(buffer_start));
-		u8				*buffer = (u8*)&*buffer_start;
-		hdr->r			(buffer,buffer_size);
+    const size_t base_length = strlen(base);
+    const char* name = static_cast<const char*>(reader.pointer());
+    const char* end = static_cast<const char*>(memchr(name, 0, reader.elapsed()));
+    if (!end) return false;
+    const size_t name_length = end - name;
+    if (!name_length || base_length + name_length >= sizeof(entry.path) ||
+        size_t(reader.elapsed()) - name_length - 1 < 4 * sizeof(u32)) return false;
+    memcpy(entry.path, base, base_length);
+    reader.r(entry.path + base_length, static_cast<int>(name_length + 1));
+    entry.crc = reader.r_u32();
+    entry.offset = reader.r_u32();
+    entry.size = reader.r_u32();
+    entry.packed = reader.r_u32();
+#else
+    if (reader.elapsed() < int(sizeof(u16))) return false;
+    const u16 bytes = reader.r_u16();
+    if (bytes <= 4 * sizeof(u32) || bytes > reader.elapsed()) return false;
+    const size_t name_length = bytes - 4 * sizeof(u32);
+    const size_t base_length = strlen(base);
+    if (base_length + name_length >= sizeof(entry.path)) return false;
+    entry.size = reader.r_u32();
+    entry.packed = reader.r_u32();
+    entry.crc = reader.r_u32();
+    memcpy(entry.path, base, base_length);
+    char* name = entry.path + base_length;
+    reader.r(name, static_cast<int>(name_length));
+    if (memchr(name, 0, name_length)) return false;
+    name[name_length] = 0;
+    entry.offset = reader.r_u32();
+#endif
+    return entry.offset <= length && entry.packed <= length - entry.offset &&
+        ((entry.packed == 0) == (entry.size == 0));
+}
+}
 
-		u32 size_real	= *(u32*)buffer;
-		buffer			+= sizeof(size_real);
+void CLocatorAPI::ProcessArchive(LPCSTR path_name, LPCSTR base_path)
+{
+    shared_str path = path_name;
+    for (archives_it it = archives.begin(); it != archives.end(); ++it)
+        if (it->path == path) return;
 
-		u32 size_compr	= *(u32*)buffer;
-		buffer			+= sizeof(size_compr);
+    archive item = {};
+    item.path = path;
+    item.hSrcFile = CreateFileA(path_name, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+        NULL, OPEN_EXISTING, 0, NULL);
+    LARGE_INTEGER size;
+    IReader* directory = NULL;
+    if (item.hSrcFile != INVALID_HANDLE_VALUE && GetFileSizeEx(item.hSrcFile, &size) && size.QuadPart > 0) {
+        item.size = size.QuadPart;
+        item.hSrcMap = CreateFileMapping(item.hSrcFile, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (item.hSrcMap)
+            directory = read_archive_directory(item.hSrcFile, item.size,
+                strstr(path_name, ".xdb") ? NULL : g_temporary_stuff);
+    }
 
-		u32 crc			= *(u32*)buffer;
-		buffer			+= sizeof(crc);
+    string_path base;
+    strcpy_s(base, sizeof(base), base_path ? base_path : path_name);
+    if (!base_path && strext(base)) *strext(base) = 0;
+    strcat_s(base, "\\");
+    archive_record entry;
+    bool valid = directory != NULL;
+    while (valid && !directory->eof())
+        valid = read_archive_record(*directory, base, item.size, entry);
 
-		u32				name_length = buffer_size - 4*sizeof(u32);
-		Memory.mem_copy	(name,buffer,name_length);
-		name[name_length] = 0;
-		buffer			+= buffer_size - 4*sizeof(u32);
-
-		u32 ptr			= *(u32*)buffer;
-		buffer			+= sizeof(ptr);
-#endif // PROTECTED_BUILD
-		strconcat		(sizeof(full),full,base,name);
-		size_t vfs		= archives.size()-1;
-
-		Register		(full,(u32)vfs,crc,ptr,size_real,size_compr,0);
-	}
-	hdr->close			();
-
-	if(g_temporary_stuff_subst)
-		g_temporary_stuff		= g_temporary_stuff_subst;
+    if (valid) {
+        // Publish only after every entry's path and physical extent have been checked.
+        const u32 vfs = static_cast<u32>(archives.size());
+        archives.push_back(item);
+        directory->rewind();
+        while (!directory->eof()) {
+            read_archive_record(*directory, base, item.size, entry);
+            Register(entry.path, vfs, entry.crc, entry.offset, entry.size, entry.packed, 0);
+        }
+    } else {
+        Msg("! Cannot mount archive %s: invalid header or file extent", path_name);
+        if (item.hSrcMap) CloseHandle(item.hSrcMap);
+        if (item.hSrcFile != INVALID_HANDLE_VALUE) CloseHandle(item.hSrcFile);
+    }
+    if (directory) directory->close();
 }
 
 namespace
@@ -419,7 +424,7 @@ bool can_follow_directory_link(LPCSTR link)
 
 void CLocatorAPI::ProcessOne	(const char* path, void* _F)
 {
-	_finddata_t& F	= *((_finddata_t*)_F);
+	_finddatai64_t& F	= *((_finddatai64_t*)_F);
 
 	string_path	N;
 	strcpy_s	(N,sizeof(N),path);
@@ -434,15 +439,15 @@ void CLocatorAPI::ProcessOne	(const char* path, void* _F)
 		if (0==xr_strcmp(F.name,"..")) return;
 		if ((F.attrib & FILE_ATTRIBUTE_REPARSE_POINT) && !can_follow_directory_link(N)) return;
 		strcat		(N,"\\");
-		Register	(N,0xffffffff,0,0,F.size,F.size,(u32)F.time_write);
+		Register	(N,0xffffffff,0,0,static_cast<u32>(F.size),static_cast<u32>(F.size),(u32)F.time_write);
 		Recurse		(N);
 	} else {
 		if (strext(N) && 0==strncmp(strext(N),".db",3))		ProcessArchive	(N);
-		else												Register		(N,0xffffffff,0,0,F.size,F.size,(u32)F.time_write);
+		else if (F.size >= 0 && u64(F.size) <= UINT32_MAX) Register		(N,0xffffffff,0,0,static_cast<u32>(F.size),static_cast<u32>(F.size),(u32)F.time_write);
 	}
 }
 
-IC bool pred_str_ff(const _finddata_t& x, const _finddata_t& y)
+IC bool pred_str_ff(const _finddatai64_t& x, const _finddatai64_t& y)
 {	
 	return xr_strcmp(x.name,y.name)<0;	
 }
@@ -467,7 +472,7 @@ bool ignore_path(const char* path)
 
 bool CLocatorAPI::Recurse		(const char* path)
 {
-    _finddata_t		sFile;
+    _finddatai64_t		sFile;
     intptr_t		hFile;
 
 	string_path		N;
@@ -477,7 +482,7 @@ bool CLocatorAPI::Recurse		(const char* path)
 	FFVec entries;
 
 	// find all files    
-	if (-1==(hFile=_findfirst(N, &sFile)))
+	if (-1==(hFile=_findfirsti64(N, &sFile)))
 	{
     	// Log		("! Wrong path: ",path);
     	return		false;
@@ -493,7 +498,7 @@ bool CLocatorAPI::Recurse		(const char* path)
 		if(!ignore_name(sFile.name) && !ignore_path(full_path))
 			entries.push_back(sFile);
 
-		while ( _findnext( hFile, &sFile ) == 0 )
+		while ( _findnexti64( hFile, &sFile ) == 0 )
 		{
 			strcpy_s(full_path,sizeof(full_path), path);
 			strcat(full_path, sFile.name);
@@ -507,7 +512,7 @@ bool CLocatorAPI::Recurse		(const char* path)
 		if(!ignore_name(sFile.name))
 			entries.push_back(sFile);
 
-		while ( _findnext( hFile, &sFile ) == 0 )
+		while ( _findnexti64( hFile, &sFile ) == 0 )
 		{
 			if(!ignore_name(sFile.name)) 
 				entries.push_back(sFile);
@@ -537,7 +542,7 @@ void CLocatorAPI::_initialize	(u32 flags, LPCSTR target_folder, LPCSTR fs_name)
 	CTimer t;
 	t.Start();
 	Log				("Initializing File System...");
-	u32	M1			= Memory.mem_usage();
+	size_t	M1			= Memory.mem_usage();
 
 	m_Flags.set		(flags,TRUE);
 
@@ -682,8 +687,8 @@ void CLocatorAPI::_initialize	(u32 flags, LPCSTR target_folder, LPCSTR fs_name)
 	ProcessExternalArch		();
 
 
-	u32	M2			= Memory.mem_usage();
-	Msg				("FS: %d files cached, %dKb memory used.",files.size(),(M2-M1)/1024);
+	size_t	M2			= Memory.mem_usage();
+	Msg				("FS: %zu files cached, %lldKb memory used.",files.size(),(s64(M2)-s64(M1))/1024);
 
 	m_Flags.set		(flReady,TRUE);
 
@@ -960,19 +965,17 @@ void CLocatorAPI::check_cached_files	(LPSTR fname, const file &desc, LPCSTR &sou
 
 void CLocatorAPI::file_from_cache_impl	(IReader *&R, LPSTR fname, const file &desc)
 {
-	if (desc.size_real<16*1024) {
-		R						= xr_new<CFileReader>(fname);
-		return;
-	}
-
-	R							= xr_new<CVirtualFileReader>(fname);
+    if (desc.size_real > INT_MAX) return;
+    if (desc.size_real < 16 * 1024) R = xr_new<CFileReader>(fname);
+    else R = xr_new<CVirtualFileReader>(fname);
+    if (R->length() < 0) { R->close(); R = NULL; }
 }
 
-void CLocatorAPI::file_from_cache_impl	(CStreamReader *&R, LPSTR fname, const file &desc)
+void CLocatorAPI::file_from_cache_impl(CStreamReader*& R, LPSTR fname, const file& desc)
 {
-	CFileStreamReader			*r = xr_new<CFileStreamReader>();
-	r->construct				(fname,BIG_FILE_READER_WINDOW_SIZE);
-	R							= r;
+    CFileStreamReader* reader = xr_new<CFileStreamReader>();
+    if (reader->try_open(fname, BIG_FILE_READER_WINDOW_SIZE)) R = reader;
+    else reader->close();
 }
 
 template <typename T>
@@ -988,66 +991,48 @@ void CLocatorAPI::file_from_cache	(T *&R, LPSTR fname, const file &desc, LPCSTR 
 
 void CLocatorAPI::file_from_archive	(IReader *&R, LPCSTR fname, const file &desc)
 {
-	// Archived one
-	archive& A					= archives[desc.vfs];
-#if 0
-	u8*							dest = xr_alloc<u8>(desc.size_real);
-	DWORD						bytes_read;
-	SetFilePointer				(A.hSrcFile,desc.ptr,0,FILE_BEGIN);
-	ReadFile					(A.hSrcFile,dest,desc.size_real,&bytes_read,0);
-	R							= xr_new<CTempReader>(dest,desc.size_real,0));
-	return;
-#else // 0
-	u32 start					= (desc.ptr/dwAllocGranularity)*dwAllocGranularity;
-	u32 end						= (desc.ptr+desc.size_compressed)/dwAllocGranularity;
-	if ((desc.ptr+desc.size_compressed)%dwAllocGranularity)	end+=1;
-	end							*= dwAllocGranularity;
-	if (end>A.size)				end = A.size;
-	u32 sz						= (end-start);
-	u8* ptr						= (u8*)MapViewOfFile(A.hSrcMap, FILE_MAP_READ, 0, start, sz); VERIFY3(ptr,"cannot create file mapping on file",fname);
-
-	string512					temp;
-	sprintf_s					(temp, sizeof(temp),"%s:%s",*A.path,fname);
-#	ifdef DEBUG
-	register_file_mapping		(ptr,sz,temp);
-#	endif // DEBUG
-
-	u32 ptr_offs				= desc.ptr-start;
-	if (desc.size_real == desc.size_compressed) {
-		R						= xr_new<CPackReader>(ptr,ptr+ptr_offs,desc.size_real);
-		return;
-	}
-
-	// Compressed
-	u8*							dest = xr_alloc<u8>(desc.size_real);
-	rtc_decompress				(dest,desc.size_real,ptr+ptr_offs,desc.size_compressed);
-	R							= xr_new<CTempReader>(dest,desc.size_real,0);
-	UnmapViewOfFile				(ptr);
-#	ifdef DEBUG
-	unregister_file_mapping		(ptr,sz);
-#	endif // DEBUG
-#endif // 0
+    const archive& item = archives[desc.vfs];
+    if (desc.size_real > INT_MAX || desc.ptr > item.size || desc.size_compressed > item.size - desc.ptr)
+        return;
+    if (!desc.size_compressed) {
+        if (!desc.size_real && !desc.crc) R = xr_new<CTempReader>(xr_alloc<u8>(1), 0, 0);
+        return;
+    }
+    const u32 prefix = desc.ptr % dwAllocGranularity;
+    const u64 aligned = u64(desc.ptr) - prefix;
+    const u64 view_size = u64(prefix) + desc.size_compressed;
+    if (view_size > SIZE_MAX) return;
+    u8* view = static_cast<u8*>(MapViewOfFile(item.hSrcMap, FILE_MAP_READ, DWORD(aligned >> 32),
+        DWORD(aligned), static_cast<size_t>(view_size)));
+    if (!view) return;
+    u8* bytes = view + prefix;
+    if (desc.size_compressed == desc.size_real) {
+        if (crc32(bytes, desc.size_real) == desc.crc) {
+#ifdef DEBUG
+            register_file_mapping(view, desc.size_real, fname);
+#endif
+            R = xr_new<CPackReader>(view, bytes, desc.size_real);
+            return;
+        }
+    } else {
+        u8* plain = xr_alloc<u8>(desc.size_real);
+        if (plain && rtc_decompress(plain, desc.size_real, bytes, desc.size_compressed) == desc.size_real &&
+            crc32(plain, desc.size_real) == desc.crc)
+            R = xr_new<CTempReader>(plain, desc.size_real, 0);
+        else xr_free(plain);
+    }
+    UnmapViewOfFile(view);
+    if (!R) Msg("! Archive data failed size or CRC check: %s", fname);
 }
 
-void CLocatorAPI::file_from_archive	(CStreamReader *&R, LPCSTR fname, const file &desc)
+void CLocatorAPI::file_from_archive(CStreamReader*& R, LPCSTR fname, const file& desc)
 {
-	archive						&A = archives[desc.vfs];
-	R_ASSERT2					(
-		desc.size_compressed == desc.size_real,
-		make_string(
-			"cannot use stream reading for compressed data %s, do not compress data to be streamed",
-			fname
-		)
-	);
-
-	R							= xr_new<CStreamReader>();
-	R->construct				(
-		A.hSrcMap,
-		desc.ptr,
-		desc.size_compressed,
-		A.size,
-		BIG_FILE_READER_WINDOW_SIZE
-	);
+    const archive& item = archives[desc.vfs];
+    if (desc.size_compressed != desc.size_real) return;
+    CStreamReader* reader = xr_new<CStreamReader>();
+    if (reader->construct_region(item.hSrcMap, desc.ptr, desc.size_real, item.size, BIG_FILE_READER_WINDOW_SIZE))
+        R = reader;
+    else reader->close();
 }
 
 void CLocatorAPI::copy_file_to_build	(IWriter *W, IReader *r)
@@ -1177,7 +1162,7 @@ T *CLocatorAPI::r_open_impl	(LPCSTR path, LPCSTR _fname)
 		copy_file_to_build	(R,source_name);
 #endif // DEBUG
 
-	if (m_Flags.test(flDumpFileActivity))
+	if (R && m_Flags.test(flDumpFileActivity))
 		_register_open_file	(R,fname);
 
 	return					(R);
@@ -1383,7 +1368,7 @@ void CLocatorAPI::file_rename(LPCSTR src, LPCSTR dest, bool bOwerwrite)
 int	CLocatorAPI::file_length(LPCSTR src)
 {
 	files_it	I		= file_find_it(src);
-	return (I!=files.end())?I->size_real:-1;
+	return I != files.end() && I->size_real <= INT_MAX ? static_cast<int>(I->size_real) : -1;
 }
 
 bool CLocatorAPI::path_exist(LPCSTR path)

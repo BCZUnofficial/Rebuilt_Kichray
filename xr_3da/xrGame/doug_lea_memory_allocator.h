@@ -35,6 +35,26 @@ extern "C" {
 
 #define USE_DL_PREFIX
 
+#ifdef KR_STATIC_GAME
+/* Keep the gameplay VM heap and its accounting separate from the renderer VM. */
+#define dlcalloc xrGame_dlcalloc
+#define dlfree xrGame_dlfree
+#define dlindependent_calloc xrGame_dlindependent_calloc
+#define dlindependent_comalloc xrGame_dlindependent_comalloc
+#define dlmallinfo xrGame_dlmallinfo
+#define dlmalloc xrGame_dlmalloc
+#define dlmalloc_footprint xrGame_dlmalloc_footprint
+#define dlmalloc_max_footprint xrGame_dlmalloc_max_footprint
+#define dlmalloc_stats xrGame_dlmalloc_stats
+#define dlmalloc_trim xrGame_dlmalloc_trim
+#define dlmalloc_usable_size xrGame_dlmalloc_usable_size
+#define dlmallopt xrGame_dlmallopt
+#define dlmemalign xrGame_dlmemalign
+#define dlpvalloc xrGame_dlpvalloc
+#define dlrealloc xrGame_dlrealloc
+#define dlvalloc xrGame_dlvalloc
+#endif
+
 #ifndef USE_DL_PREFIX
 #define dlcalloc               calloc
 #define dlfree                 free

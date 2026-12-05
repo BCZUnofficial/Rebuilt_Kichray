@@ -4,7 +4,9 @@
 #include "net_messages.h"
 
 
-#ifdef XR_NETSERVER_EXPORTS
+#if defined(KR_STATIC_SERVICES)
+# define XRNETSERVER_API
+#elif defined(XR_NETSERVER_EXPORTS)
 	#define XRNETSERVER_API __declspec(dllexport)
 #else
 	#define XRNETSERVER_API __declspec(dllimport)

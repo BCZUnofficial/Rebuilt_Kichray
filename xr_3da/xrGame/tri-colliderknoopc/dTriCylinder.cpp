@@ -211,7 +211,7 @@ int dcTriListCollider::dSortedTriCyl (
 		CONTACT(contact,i*skip)->normal[0] = norm[0];
 		CONTACT(contact,i*skip)->normal[1] = norm[1];
 		CONTACT(contact,i*skip)->normal[2] = norm[2];
-		SURFACE(contact,i*skip)->mode=T->material;
+		ContactSurface(contact,i*skip)->mode=T->material;
 	}
 	if(ret&&dGeomGetUserData(o1)->callback)dGeomGetUserData(o1)->callback(T,contact);
 	return ret;  
@@ -799,7 +799,7 @@ else {//7-12
 	CONTACT(contact,i*skip)->normal[0] = norm[0];
 	CONTACT(contact,i*skip)->normal[1] = norm[1];
 	CONTACT(contact,i*skip)->normal[2] = norm[2];
-	SURFACE(contact,i*skip)->mode=T->T->material;
+	ContactSurface(contact,i*skip)->mode=T->T->material;
  }
   if(ret&&dGeomGetUserData(o1)->callback)dGeomGetUserData(o1)->callback(T->T,contact);
  return ret;  

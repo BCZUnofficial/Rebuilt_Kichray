@@ -8,10 +8,27 @@
 enum { UNIT_SIZE=12, N1=4, N2=4, N3=4, N4=(128+3-1*N1-2*N2-3*N3)/4,
         N_INDEXES=N1+N2+N3+N4 };
 
+static BYTE* HeapStart;
+#ifdef _WIN64
+// PPMd stores two states per 12-byte arena unit. References in those units
+// use a one-based byte offset; the arena itself may live anywhere in Win64.
+template <class T> struct ArenaRef {
+    DWORD offset;
+    operator T*() const { return offset ? reinterpret_cast<T*>(HeapStart + (offset - 1)) : 0; }
+    T* operator->() const { return static_cast<T*>(*this); }
+    T* operator=(T* p) {
+        offset = p ? static_cast<DWORD>(reinterpret_cast<BYTE*>(p) - HeapStart) + 1 : 0;
+        return p;
+    }
+};
+#else
+template <class T> using ArenaRef = T*;
+#endif
+
 #pragma pack(1)
 struct BLK_NODE {
     DWORD Stamp;
-    BLK_NODE* next;
+    ArenaRef<BLK_NODE> next;
     BOOL   avail()      const { return (next != NULL); }
     void    link(BLK_NODE* p) { p->next=next; next=p; }
     void  unlink()            { next=next->next; }
@@ -24,9 +41,11 @@ struct BLK_NODE {
 struct MEM_BLK: public BLK_NODE { DWORD NU; } _PACK_ATTR;
 #pragma pack()
 
+static_assert(sizeof(MEM_BLK) == UNIT_SIZE, "PPMd free list must fit an arena unit");
+
 static BYTE Indx2Units[N_INDEXES], Units2Indx[128]; // constants
 static DWORD GlueCount, SubAllocatorSize=0;
-static BYTE* HeapStart, * pText, * UnitsStart, * LoUnit, * HiUnit;
+static BYTE* pText, * UnitsStart, * LoUnit, * HiUnit;
 
 inline void PrefetchData(void* Addr)
 {

@@ -34,7 +34,7 @@
 #	include "PHDebug.h"
 #endif
 
-ENGINE_API bool g_dedicated_server;
+extern ENGINE_API bool g_dedicated_server;
 
 CGameObject::CGameObject		()
 {

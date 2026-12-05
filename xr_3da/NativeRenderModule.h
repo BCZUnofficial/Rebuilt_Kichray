@@ -18,5 +18,9 @@ struct NativeRenderModuleAPI
 typedef const NativeRenderModuleAPI* (__cdecl *NativeRenderQueryInterface)(
     std::uint32_t version, std::uint32_t size);
 
+#ifdef KR_STATIC_GAME
+extern "C" const NativeRenderModuleAPI* __cdecl xrRender_QueryInterface(std::uint32_t version, std::uint32_t size);
+#endif
+
 // Engine-owned loader. Only call after every renderer service owner is gone.
 void UnloadNativeRenderModule();

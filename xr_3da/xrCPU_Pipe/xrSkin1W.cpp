@@ -1,7 +1,9 @@
 #include "stdafx.h"
 #pragma hdrstop
 
-#ifdef _EDITOR
+#if defined(_M_X64)
+	#include "../SkinningTypes.h"
+#elif defined(_EDITOR)
 	#include "skeletonX.h"
  	#include "skeletoncustom.h"
 #else

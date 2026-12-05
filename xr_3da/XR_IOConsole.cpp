@@ -442,20 +442,16 @@ outloop:
 	if (editor[0]==0)		return;
 	if (RecordCommands)		Log("~",editor);
 	
-	// split into cmd/params
-	editor[j++  ]	=	' ';
-	editor[len=j]	=	0;
-	for (i=0; i<len; i++) {
-		if (editor[i]!=' ') first_word[i]=editor[i];
-		else {
-			// last 'word' - exit
-			strcpy_s(last_word,editor+i+1);
-			break;
-		}
+	// Whitespace is already normalized. A command without a separator has no arguments.
+	const char* separator = strchr(editor, ' ');
+	if (separator) {
+		strncpy_s(first_word, editor, separator - editor);
+		strcpy_s(last_word, separator + 1);
+	} else {
+		strcpy_s(first_word, editor);
+		last_word[0] = 0;
 	}
-	first_word[i]=0;
-	if (last_word[xr_strlen(last_word)-1]==' ') last_word[xr_strlen(last_word)-1]=0;
-	
+
 	// search
 	vecCMD_IT I = Commands.find(first_word);
 	if (I!=Commands.end()) {

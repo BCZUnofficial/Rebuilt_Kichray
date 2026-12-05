@@ -14,7 +14,7 @@
 
 using namespace luabind;
 
-void LuaLog(LPCSTR caMessage)
+static void LuaLog(LPCSTR caMessage)
 {
 	ai().script_engine().script_log	(ScriptStorage::eLuaMessageTypeMessage,"%s",caMessage);
 #ifdef USE_DEBUGGER

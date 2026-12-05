@@ -21,6 +21,9 @@ string4096			g_ca_stdout;
 
 CScriptProcess::CScriptProcess	(shared_str name, shared_str scripts) :
 	m_name						(name)
+#ifdef _WIN64
+    , m_startup_scripts(scripts)
+#endif
 {
 #ifdef DEBUG
 	Msg				("* Initializing %s script process",*m_name);

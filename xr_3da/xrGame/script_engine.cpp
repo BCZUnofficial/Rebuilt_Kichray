@@ -158,6 +158,21 @@ void CScriptEngine::setup_auto_load		()
 
 void CScriptEngine::init				()
 {
+#ifdef _WIN64
+	// A same-level reload keeps CLevel and the server alive while replacing Lua.
+    // Retain their configured scripts, and release old threads before closing the VM.
+    struct ProcessDefinition {
+        EScriptProcessors id;
+        shared_str name;
+        shared_str scripts;
+    };
+    xr_vector<ProcessDefinition> definitions;
+    for (const auto& entry : m_script_processes)
+        definitions.push_back({entry.first, entry.second->name(), entry.second->startup_scripts()});
+
+	while (!m_script_processes.empty())
+		remove_script_process(m_script_processes.begin()->first);
+#endif
 	CScriptStorage::reinit				();
 
 	luabind::open						(lua());
@@ -188,6 +203,10 @@ void CScriptEngine::init				()
 	load_common_scripts					();
 #endif
 	m_stack_level						= lua_gettop(lua());
+#ifdef _WIN64
+    for (const auto& process : definitions)
+        add_script_process(process.id, xr_new<CScriptProcess>(process.name, process.scripts));
+#endif
 }
 
 void CScriptEngine::remove_script_process	(const EScriptProcessors &process_id)

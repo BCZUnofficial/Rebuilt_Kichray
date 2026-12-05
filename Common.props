@@ -19,6 +19,9 @@
   
   <PropertyGroup Label="UserMacros">
     <xrBuildDir>$(SolutionDir)..\xr_build\</xrBuildDir>
+    <KichRayStaticBuildRoot Condition="'$(KichRayStaticBuildRoot)'==''">$(SolutionDir)..\xr_build\static</KichRayStaticBuildRoot>
+    <xrBuildDir Condition="'$(KichRayStaticGroup)'!=''">$(KichRayStaticBuildRoot)\$(KichRayStaticGroup)\</xrBuildDir>
+    <ForceImportBeforeCppProps Condition="'$(KichRayStaticGroup)'!=''">$(MSBuildThisFileDirectory)StaticRuntime.props</ForceImportBeforeCppProps>
   </PropertyGroup>
   
   <PropertyGroup Label="UserMacros">
@@ -27,8 +30,12 @@
     <xrBinDir>$(xrBuildDir)bin\$(xrPlatform)\$(Configuration)\</xrBinDir>
     <xrLibDir>$(xrBuildDir)lib\$(xrPlatform)\$(Configuration)\</xrLibDir>
     <xrIntDir>$(xrBuildDir)intermediate\$(xrPlatform)\$(Configuration)\</xrIntDir>
+    <xrGameDataDir>$(xrBuildDir)gamedata\</xrGameDataDir>
+    <xrGameDataDir Condition="'$(Platform)'=='x64'">$(xrBuildDir)stage\$(xrPlatform)\$(Configuration)\gamedata\</xrGameDataDir>
     <xrSdkDir>$(SolutionDir)..\SDK\</xrSdkDir>
     <xrExternals>$(SolutionDir)..\externals\</xrExternals>
+    <xrLegacyDxLibDir Condition="'$(Platform)'!='x64'">$(xrSdkDir)dxSDK\Lib</xrLegacyDxLibDir>
+    <xrLegacyDxIncludeDir Condition="'$(Platform)'!='x64'">$(xrSdkDir)dxSDK/Include</xrLegacyDxIncludeDir>
   </PropertyGroup>
   
   <PropertyGroup Label="OutputDirectories">
@@ -54,7 +61,7 @@
     <ClCompile>
       <AdditionalIncludeDirectories>
         $(SolutionDir);
-        $(xrSdkDir)dxSDK/Include;
+        $(xrLegacyDxIncludeDir);
         %(AdditionalIncludeDirectories)
       </AdditionalIncludeDirectories>
       
@@ -94,11 +101,16 @@
       <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
       <IntrinsicFunctions>true</IntrinsicFunctions>
     </ClCompile>
+
+    <ClCompile Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
     
     <Link>
       <AdditionalLibraryDirectories>
         $(xrLibDir);
-        $(xrSdkDir)dxSDK\Lib;
+        $(xrLegacyDxLibDir);
         %(AdditionalLibraryDirectories)
       </AdditionalLibraryDirectories>
       <ImportLibrary>$(xrLibDir)$(TargetName).lib</ImportLibrary>
@@ -116,10 +128,16 @@
       <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
 
+    <Link Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <TargetMachine>MachineX64</TargetMachine>
+      <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
+    </Link>
+
     <Lib>
       <AdditionalLibraryDirectories>
         $(xrLibDir);
-        $(xrSdkDir)dxSDK\Lib;
+        $(xrLegacyDxLibDir);
         %(AdditionalLibraryDirectories)
       </AdditionalLibraryDirectories>
       <OutputFile>$(xrLibDir)$(TargetName).lib</OutputFile>

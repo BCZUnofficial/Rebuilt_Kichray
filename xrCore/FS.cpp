@@ -20,14 +20,14 @@ XRCORE_API DUMMY_STUFF	*g_dummy_stuff = 0;
 #ifdef DEBUG
 	XRCORE_API	u32								g_file_mapped_memory = 0;
 	u32								g_file_mapped_count	= 0;
-	typedef std::map<u32,std::pair<u32,shared_str> >	FILE_MAPPINGS;
+	typedef std::map<uintptr_t,std::pair<u32,shared_str> >	FILE_MAPPINGS;
 	FILE_MAPPINGS					g_file_mappings;
 
 void register_file_mapping			(void *address, const u32 &size, LPCSTR file_name)
 {
-	FILE_MAPPINGS::const_iterator	I = g_file_mappings.find(*(u32*)&address);
+	FILE_MAPPINGS::const_iterator	I = g_file_mappings.find(reinterpret_cast<uintptr_t>(address));
 	VERIFY							(I == g_file_mappings.end());
-	g_file_mappings.insert			(std::make_pair(*(u32*)&address,std::make_pair(size,shared_str(file_name))));
+	g_file_mappings.insert			(std::make_pair(reinterpret_cast<uintptr_t>(address),std::make_pair(size,shared_str(file_name))));
 
 	g_file_mapped_memory			+= size;
 	++g_file_mapped_count;
@@ -41,7 +41,7 @@ void register_file_mapping			(void *address, const u32 &size, LPCSTR file_name)
 
 void unregister_file_mapping		(void *address, const u32 &size)
 {
-	FILE_MAPPINGS::iterator			I = g_file_mappings.find(*(u32*)&address);
+	FILE_MAPPINGS::iterator			I = g_file_mappings.find(reinterpret_cast<uintptr_t>(address));
 	VERIFY							(I != g_file_mappings.end());
 //	VERIFY2							((*I).second.first == size,make_string("file mapping sizes are different: %d -> %d",(*I).second.first,size));
 	g_file_mapped_memory			-= (*I).second.first;
@@ -62,8 +62,8 @@ XRCORE_API void dump_file_mappings	()
 	FILE_MAPPINGS::const_iterator	E = g_file_mappings.end();
 	for ( ; I != E; ++I)
 		Msg							(
-			"* [0x%08x][%d][%s]",
-			(*I).first,
+			"* [%p][%d][%s]",
+			reinterpret_cast<void*>((*I).first),
 			(*I).second.first,
 			(*I).second.second.c_str()
 		);
@@ -95,7 +95,7 @@ void*  FileDownload(LPCSTR fn, u32* pdwSize)
 #else
 	hFile	= _open(fn,O_RDONLY|O_BINARY|O_SEQUENTIAL,_S_IREAD);
 #endif
-	if (hFile<=0)	{
+	if (hFile<0)	{
 		Sleep	(1);
 #ifdef _EDITOR
 		hFile	= _open(fn,O_RDONLY|O_BINARY|O_SEQUENTIAL);
@@ -103,21 +103,23 @@ void*  FileDownload(LPCSTR fn, u32* pdwSize)
 		hFile	= _open(fn,O_RDONLY|O_BINARY|O_SEQUENTIAL,_S_IREAD);
 #endif
 	}
-	R_ASSERT2(hFile>0,fn);
-#ifdef _EDITOR
-	size	= filelength(hFile);
-#else
-	size	= _filelength(hFile);
-#endif
-
-	buf		= Memory.mem_alloc	(size
+    if (pdwSize) *pdwSize = 0;
+    if (hFile < 0) return NULL;
+    const __int64 physical = _filelengthi64(hFile);
+    if (physical < 0 || physical > INT_MAX) {
+        Msg("! Cannot represent file length: %s", fn);
+        _close(hFile);
+        return NULL;
+    }
+    size = static_cast<u32>(physical);
+    buf = Memory.mem_alloc(size ? size : 1
 #ifdef DEBUG_MEMORY_NAME
 		,"FILE in memory"
 #endif // DEBUG_MEMORY_NAME
 		);
-	int r_bytes	= _read	(hFile,buf,size);
-	R_ASSERT3(r_bytes==(int)size,"Can't read file data:",fn);
-	_close	(hFile);
+	const int read = buf ? _read(hFile,buf,size) : -1;
+    _close(hFile);
+    if (read != static_cast<int>(size)) { xr_free(buf); return NULL; }
 	if (pdwSize) *pdwSize = size;
 	return buf;
 }
@@ -139,21 +141,20 @@ void  FileCompress	(const char *fn, const char* sign, void* data, u32 size)
 
 void*  FileDecompress	(const char *fn, const char* sign, u32* size)
 {
-	MARK M,F; mk_mark(M,sign);
-
-	int	H = open	(fn,O_BINARY|O_RDONLY);
-	R_ASSERT2(H>0,fn);
-	_read	(H,&F,8);
-	if (strncmp(M,F,8)!=0)		{
-		F[8]=0;		Msg("FATAL: signatures doesn't match, file(%s) / requested(%s)",F,sign);
-	}
-    R_ASSERT(strncmp(M,F,8)==0);
-
-	void* ptr = 0; u32 SZ;
-	SZ = _readLZ (H, ptr, filelength(H)-8);
-	_close	(H);
-	if (size) *size = SZ;
-	return ptr;
+    if (size) *size = 0;
+    MARK expected, signature;
+    mk_mark(expected, sign);
+    const int file = _open(fn, O_BINARY | O_RDONLY);
+    if (file < 0) return NULL;
+    const __int64 length = _filelengthi64(file);
+    void* data = NULL;
+    unsigned plain_size = 0;
+    if (length >= 12 && length - 8 <= INT_MAX && _read(file, signature, 8) == 8 &&
+        memcmp(expected, signature, 8) == 0)
+        plain_size = _readLZ(file, data, static_cast<u32>(length - 8));
+    _close(file);
+    if (size) *size = plain_size;
+    return data;
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -275,6 +276,7 @@ IReader*	IReader::open_chunk(u32 ID)
 			BYTE*		dest;
 			unsigned	dest_sz;
 			_decompressLZ(&dest,&dest_sz,pointer(),dwSize);
+            if (!dest) return NULL;
 			return xr_new<CTempReader>	(dest,		dest_sz,		tell()+dwSize);
 		} else {
 			return xr_new<IReader>		(pointer(),	dwSize,			tell()+dwSize);
@@ -299,12 +301,14 @@ IReader*	IReader::open_chunk_iterator	(u32& ID, IReader* _prev)
 	if			(elapsed()<8)	return		NULL;
 	ID			= r_u32	()		;
 	u32 _size	= r_u32	()		;
+    if (_size > static_cast<u32>(elapsed())) return NULL;
 	if ( ID & CFS_CompressMark )
 	{
 		// compressed
 		u8*				dest	;
 		unsigned		dest_sz	;
 		_decompressLZ	(&dest,&dest_sz,pointer(),_size);
+        if (!dest) return NULL;
 		return xr_new<CTempReader>	(dest,		dest_sz,	tell()+_size);
 	} else {
 		// normal
@@ -401,7 +405,9 @@ CPackReader::~CPackReader()
 // file stream
 CFileReader::CFileReader(const char *name)
 {
-    data	= (char *)FileDownload(name,(u32 *)&Size);
+    u32 bytes = 0;
+    data = static_cast<char*>(FileDownload(name, &bytes));
+    Size = data ? static_cast<int>(bytes) : -1;
     Pos		= 0;
 };
 CFileReader::~CFileReader()
@@ -447,32 +453,34 @@ CVirtualFileRW::~CVirtualFileRW()
 	CloseHandle		(hSrcFile);
 }
 
-CVirtualFileReader::CVirtualFileReader(const char *cFileName) 
+CVirtualFileReader::CVirtualFileReader(const char* name)
 {
-	// Open the file
-	hSrcFile		= CreateFile(cFileName, GENERIC_READ, FILE_SHARE_READ|FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
-	R_ASSERT3		(hSrcFile!=INVALID_HANDLE_VALUE,cFileName,Debug.error2string(GetLastError()));
-	Size			= (int)GetFileSize(hSrcFile, NULL);
-	R_ASSERT3		(Size,cFileName,Debug.error2string(GetLastError()));
-
-	hSrcMap			= CreateFileMapping (hSrcFile, 0, PAGE_READONLY, 0, 0, 0);
-	R_ASSERT3		(hSrcMap!=INVALID_HANDLE_VALUE,cFileName,Debug.error2string(GetLastError()));
-
-	data			= (char*)MapViewOfFile (hSrcMap, FILE_MAP_READ, 0, 0, 0);
-	R_ASSERT3		(data,cFileName,Debug.error2string(GetLastError()));
-
+    data = NULL;
+    Size = -1;
+    hSrcMap = NULL;
+    hSrcFile = CreateFileA(name, GENERIC_READ, FILE_SHARE_READ|FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+    LARGE_INTEGER size;
+    if (hSrcFile == INVALID_HANDLE_VALUE || !GetFileSizeEx(hSrcFile, &size) || size.QuadPart <= 0 ||
+        size.QuadPart > INT_MAX) return;
+    hSrcMap = CreateFileMapping(hSrcFile, NULL, PAGE_READONLY, 0, 0, NULL);
+    if (!hSrcMap) return;
+    data = static_cast<char*>(MapViewOfFile(hSrcMap, FILE_MAP_READ, 0, 0, static_cast<size_t>(size.QuadPart)));
+    if (!data) return;
+    Size = static_cast<int>(size.QuadPart);
 #ifdef DEBUG
-	register_file_mapping	(data,Size,cFileName);
-#endif // DEBUG
+    register_file_mapping(data, Size, name);
+#endif
 }
 
-CVirtualFileReader::~CVirtualFileReader() 
+CVirtualFileReader::~CVirtualFileReader()
 {
+    if (data) {
 #ifdef DEBUG
-	unregister_file_mapping	(data,Size);
-#endif // DEBUG
-
-	UnmapViewOfFile ((void*)data);
-	CloseHandle		(hSrcMap);
-	CloseHandle		(hSrcFile);
+        unregister_file_mapping(data, Size);
+#endif
+        UnmapViewOfFile(data);
+    }
+    if (hSrcMap) CloseHandle(hSrcMap);
+    if (hSrcFile != INVALID_HANDLE_VALUE) CloseHandle(hSrcFile);
 }
+

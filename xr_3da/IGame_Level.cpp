@@ -9,6 +9,7 @@
 #include "render.h"
 #include "gamefont.h"
 #include "xrLevel.h"
+#include "LevelFileChecks.h"
 #include "CameraManager.h"
 
 ENGINE_API	IGame_Level*	g_pGameLevel	= NULL;
@@ -68,12 +69,9 @@ BOOL IGame_Level::Load			(u32 dwNum)
 	// Open
 	g_pGamePersistent->LoadTitle	("st_opening_stream");
 	IReader* LL_Stream			= FS.r_open	("$level$","level");
-	IReader	&fs					= *LL_Stream;
-
-	// Header
-	hdrLEVEL					H;
-	fs.r_chunk_safe				(fsL_HEADER,&H,sizeof(H));
-	R_ASSERT2					(XRCL_PRODUCTION_VERSION==H.XRLC_version,"Incompatible level version.");
+	CHECK_OR_EXIT(LL_Stream, "Cannot read level");
+	const char* error = level_file::level(*LL_Stream);
+	CHECK_OR_EXIT(!error, error);
 
 	// CForms
 	g_pGamePersistent->LoadTitle	("st_loading_cform");

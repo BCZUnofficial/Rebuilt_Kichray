@@ -13,9 +13,11 @@
 #include "profiler.h"
 
 #pragma comment(lib,"ode.lib")
+#ifndef KR_STATIC_GAME
 #pragma comment(lib,"xr_3da.lib")
+#endif
 
-#ifdef NDEBUG
+#if defined(NDEBUG) && !defined(KR_STATIC_GAME)
 namespace std {
 	void _terminate()
 	{
@@ -44,23 +46,38 @@ extern "C" {
 
 extern void CCC_RegisterCommands();
 
-BOOL APIENTRY DllMain(HANDLE hModule, u32 ul_reason_for_call, LPVOID lpReserved)
+static void RegisterGameCommands()
 {
-	switch (ul_reason_for_call) {
-		case DLL_PROCESS_ATTACH: {
-			// register console commands
-			CCC_RegisterCommands();
-			// keyboard binding
-			CCC_RegisterInput			();
+    CCC_RegisterCommands();
+    CCC_RegisterInput();
 #ifdef DEBUG
-			g_profiler			= xr_new<CProfiler>();
+    g_profiler = xr_new<CProfiler>();
 #endif
-			break;
-		}
-
-		case DLL_PROCESS_DETACH: {
-			break;
-		}
-	}
-    return								(TRUE);
 }
+
+#ifdef KR_STATIC_GAME
+extern void ClearGameWindowPool();
+extern shared_str g_active_task_id;
+extern float g_fTimeFactor;
+
+extern "C" void __cdecl xrGameAttach()
+{
+    g_active_task_id = "";
+    g_fTimeFactor = pSettings->r_float("alife", "time_factor");
+    RegisterGameCommands();
+}
+
+extern "C" void __cdecl xrGameDetach()
+{
+    // GamePersistent has already released gameplay, Lua and UI owners.
+    g_active_task_id = shared_str();
+    ClearGameWindowPool();
+}
+#else
+BOOL APIENTRY DllMain(HANDLE, u32 reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+        RegisterGameCommands();
+    return TRUE;
+}
+#endif

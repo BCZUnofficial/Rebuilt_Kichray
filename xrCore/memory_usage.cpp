@@ -27,139 +27,58 @@ XRCORE_API void log_vminfo	()
 	size_t  w_free, w_reserved, w_committed;
 	vminfo	(&w_free, &w_reserved, &w_committed);
 	Msg		(
-		"* [win32]: free[%d K], reserved[%d K], committed[%d K]",
+		"* [win32]: free[%zu K], reserved[%zu K], committed[%zu K]",
 		w_free/1024,
 		w_reserved/1024,
 		w_committed/1024
 	);
 }
 
-int heap_walk (
-	    HANDLE heap_handle,
-        struct _heapinfo *_entry
-        )
+size_t mem_usage_impl(HANDLE heap, size_t* pBlocksUsed, size_t* pBlocksFree)
 {
-        PROCESS_HEAP_ENTRY Entry;
-        DWORD errval;
-        int errflag;
-        int retval = _HEAPOK;
+	if (pBlocksUsed) *pBlocksUsed = 0;
+	if (pBlocksFree) *pBlocksFree = 0;
+	if (!HeapLock(heap)) {
+		FATAL("Cannot lock heap for memory statistics");
+		return 0;
+	}
 
-        Entry.wFlags = 0;
-        Entry.iRegionIndex = 0;
-		Entry.cbData = 0;
-        if ( (Entry.lpData = _entry->_pentry) == NULL ) {
-            if ( !HeapWalk( heap_handle, &Entry ) ) {
-                if ( GetLastError() == ERROR_CALL_NOT_IMPLEMENTED ) {
-                    _doserrno = ERROR_CALL_NOT_IMPLEMENTED;
-                    errno = ENOSYS;
-                    return _HEAPEND;
-                }
-                return _HEAPBADBEGIN;
-            }
-        }
-        else {
-            if ( _entry->_useflag == _USEDENTRY ) {
-                if ( !HeapValidate( heap_handle, 0, _entry->_pentry ) )
-                    return _HEAPBADNODE;
-                Entry.wFlags = PROCESS_HEAP_ENTRY_BUSY;
-            }
-nextBlock:
-            /*
-             * Guard the HeapWalk call in case we were passed a bad pointer
-             * to an allegedly free block.
-             */
-            __try {
-                errflag = 0;
-                if ( !HeapWalk( heap_handle, &Entry ) )
-                    errflag = 1;
-            }
-            __except( EXCEPTION_EXECUTE_HANDLER ) {
-                errflag = 2;
-            }
-
-            /*
-             * Check errflag to see how HeapWalk fared...
-             */
-            if ( errflag == 1 ) {
-                /*
-                 * HeapWalk returned an error.
-                 */
-                if ( (errval = GetLastError()) == ERROR_NO_MORE_ITEMS ) {
-                    return _HEAPEND;
-                }
-                else if ( errval == ERROR_CALL_NOT_IMPLEMENTED ) {
-                    _doserrno = errval;
-                    errno = ENOSYS;
-                    return _HEAPEND;
-                }
-                return _HEAPBADNODE;
-            }
-            else if ( errflag == 2 ) {
-                /*
-                 * Exception occurred during the HeapWalk!
-                 */
-                return _HEAPBADNODE;
-            }
-        }
-
-        if ( Entry.wFlags & (PROCESS_HEAP_REGION |
-             PROCESS_HEAP_UNCOMMITTED_RANGE) )
-        {
-            goto nextBlock;
-        }
-
-        _entry->_pentry = (int*)Entry.lpData;
-        _entry->_size = Entry.cbData;
-        if ( Entry.wFlags & PROCESS_HEAP_ENTRY_BUSY ) {
-            _entry->_useflag = _USEDENTRY;
-        }
-        else {
-            _entry->_useflag = _FREEENTRY;
-        }
-
-        return( retval );
-}
-
-u32	mem_usage_impl	(HANDLE heap_handle, u32* pBlocksUsed, u32* pBlocksFree)
-{
-	_HEAPINFO		hinfo;
-	int				heapstatus;
-	hinfo._pentry	= NULL;
-	size_t	total	= 0;
-	u32	blocks_free	= 0;
-	u32	blocks_used	= 0;
-	while( ( heapstatus = heap_walk( heap_handle, &hinfo ) ) == _HEAPOK )
-	{ 
-		if (hinfo._useflag == _USEDENTRY)	{
-			total		+= hinfo._size;
-			blocks_used	+= 1;
+	size_t total = 0, used = 0, free_blocks = 0;
+	PROCESS_HEAP_ENTRY entry = {};
+	while (HeapWalk(heap, &entry)) {
+		if (entry.wFlags & (PROCESS_HEAP_REGION | PROCESS_HEAP_UNCOMMITTED_RANGE))
+			continue;
+		if (entry.wFlags & PROCESS_HEAP_ENTRY_BUSY) {
+#ifdef _WIN64
+			// cbData is a DWORD even in the 64-bit Windows SDK.
+			const size_t bytes = HeapSize(heap, HEAP_NO_SERIALIZE, entry.lpData);
+			if (bytes == size_t(-1)) {
+				HeapUnlock(heap);
+				FATAL("Cannot obtain heap block size");
+				return 0;
+			}
+			total += bytes;
+#else
+			total += entry.cbData;
+#endif
+			++used;
 		} else {
-			blocks_free	+= 1;
+			++free_blocks;
 		}
 	}
-	if (pBlocksFree)	*pBlocksFree= 1024*(u32)blocks_free;
-	if (pBlocksUsed)	*pBlocksUsed= 1024*(u32)blocks_used;
-
-	switch( heapstatus )
-	{
-	case _HEAPEMPTY:
-		break;
-	case _HEAPEND:
-		break;
-	case _HEAPBADPTR:
-		FATAL			("bad pointer to heap");
-		break;
-	case _HEAPBADBEGIN:
-		FATAL			("bad start of heap");
-		break;
-	case _HEAPBADNODE:
-		FATAL			("bad node in heap");
-		break;
+	const DWORD status = GetLastError();
+	HeapUnlock(heap);
+	if (status != ERROR_NO_MORE_ITEMS && status != ERROR_CALL_NOT_IMPLEMENTED) {
+		FATAL("Cannot enumerate heap for memory statistics");
+		return 0;
 	}
-	return (u32) total;
+	// Historical callers divide these two counters by 1024.
+	if (pBlocksUsed) *pBlocksUsed = 1024 * used;
+	if (pBlocksFree) *pBlocksFree = 1024 * free_blocks;
+	return total;
 }
 
-u32		xrMemory::mem_usage		(u32* pBlocksUsed, u32* pBlocksFree)
+size_t xrMemory::mem_usage(size_t* pBlocksUsed, size_t* pBlocksFree)
 {
-	return				(mem_usage_impl((HANDLE)_get_heap_handle(),pBlocksUsed,pBlocksFree));
+	return mem_usage_impl((HANDLE)_get_heap_handle(), pBlocksUsed, pBlocksFree);
 }

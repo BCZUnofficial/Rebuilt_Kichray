@@ -191,17 +191,16 @@ public:
 		u32	dwSize,dwType;
 
 		rewind();
-		while (!eof()) {
-			dwType = r_u32();
-			dwSize = r_u32();
-			if ((dwType&(~CFS_CompressMark)) == ID) {
-				
-				VERIFY	((u32)impl().tell() + dwSize <= (u32)impl().length());
-				if (bCompressed) *bCompressed = dwType&CFS_CompressMark;
-				return dwSize;
-			}
-			else	impl().advance(dwSize);
-		}
+		while (impl().elapsed() >= 2 * int(sizeof(u32))) {
+            dwType = r_u32();
+            dwSize = r_u32();
+            if (dwSize > static_cast<u32>(impl().elapsed())) return 0;
+            if ((dwType & ~CFS_CompressMark) == ID) {
+                if (bCompressed) *bCompressed = dwType & CFS_CompressMark;
+                return dwSize;
+            }
+            impl().seek(impl().tell() + dwSize);
+        }
 		return 0;
 	}
 	
@@ -218,7 +217,7 @@ public:
 	{
 		u32	dwSize = find_chunk(ID);
 		if (dwSize!=0) {
-			R_ASSERT(dwSize==dest_size);
+			if (dwSize!=dest_size) return FALSE;
 			r(dest,dwSize);
 			return TRUE;
 		} else return FALSE;

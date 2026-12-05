@@ -12,6 +12,15 @@
 
 using namespace				luabind;
 
+static auto ShaderScriptSelf()
+{
+#ifdef _WIN64
+	return luabind::return_reference_to<1>();
+#else
+	return luabind::return_reference_to(_1);
+#endif
+}
+
 #ifdef	DEBUG
 #define MDB	Memory.dbg_check()
 #else
@@ -155,38 +164,38 @@ void	CResourceManager::LS_Load			()
 	[
 		class_<adopt_sampler>("_sampler")
 			.def(								constructor<const adopt_sampler&>())
-			.def("texture",						&adopt_sampler::_texture		,return_reference_to(_1))
-			.def("project",						&adopt_sampler::_projective		,return_reference_to(_1))
-			.def("clamp",						&adopt_sampler::_clamp			,return_reference_to(_1))
-			.def("wrap",						&adopt_sampler::_wrap			,return_reference_to(_1))
-			.def("mirror",						&adopt_sampler::_mirror			,return_reference_to(_1))
-			.def("f_anisotropic",				&adopt_sampler::_f_anisotropic	,return_reference_to(_1))
-			.def("f_trilinear",					&adopt_sampler::_f_trilinear	,return_reference_to(_1))
-			.def("f_bilinear",					&adopt_sampler::_f_bilinear		,return_reference_to(_1))
-			.def("f_linear",					&adopt_sampler::_f_linear		,return_reference_to(_1))
-			.def("f_none",						&adopt_sampler::_f_none			,return_reference_to(_1))
-			.def("fmin_none",					&adopt_sampler::_fmin_none		,return_reference_to(_1))
-			.def("fmin_point",					&adopt_sampler::_fmin_point		,return_reference_to(_1))
-			.def("fmin_linear",					&adopt_sampler::_fmin_linear	,return_reference_to(_1))
-			.def("fmin_aniso",					&adopt_sampler::_fmin_aniso		,return_reference_to(_1))
-			.def("fmip_none",					&adopt_sampler::_fmip_none		,return_reference_to(_1))
-			.def("fmip_point",					&adopt_sampler::_fmip_point		,return_reference_to(_1))
-			.def("fmip_linear",					&adopt_sampler::_fmip_linear	,return_reference_to(_1))
-			.def("fmag_none",					&adopt_sampler::_fmag_none		,return_reference_to(_1))
-			.def("fmag_point",					&adopt_sampler::_fmag_point		,return_reference_to(_1))
-			.def("fmag_linear",					&adopt_sampler::_fmag_linear	,return_reference_to(_1)),
+			.def("texture",						&adopt_sampler::_texture		,ShaderScriptSelf())
+			.def("project",						&adopt_sampler::_projective		,ShaderScriptSelf())
+			.def("clamp",						&adopt_sampler::_clamp			,ShaderScriptSelf())
+			.def("wrap",						&adopt_sampler::_wrap			,ShaderScriptSelf())
+			.def("mirror",						&adopt_sampler::_mirror			,ShaderScriptSelf())
+			.def("f_anisotropic",				&adopt_sampler::_f_anisotropic	,ShaderScriptSelf())
+			.def("f_trilinear",					&adopt_sampler::_f_trilinear	,ShaderScriptSelf())
+			.def("f_bilinear",					&adopt_sampler::_f_bilinear		,ShaderScriptSelf())
+			.def("f_linear",					&adopt_sampler::_f_linear		,ShaderScriptSelf())
+			.def("f_none",						&adopt_sampler::_f_none			,ShaderScriptSelf())
+			.def("fmin_none",					&adopt_sampler::_fmin_none		,ShaderScriptSelf())
+			.def("fmin_point",					&adopt_sampler::_fmin_point		,ShaderScriptSelf())
+			.def("fmin_linear",					&adopt_sampler::_fmin_linear	,ShaderScriptSelf())
+			.def("fmin_aniso",					&adopt_sampler::_fmin_aniso		,ShaderScriptSelf())
+			.def("fmip_none",					&adopt_sampler::_fmip_none		,ShaderScriptSelf())
+			.def("fmip_point",					&adopt_sampler::_fmip_point		,ShaderScriptSelf())
+			.def("fmip_linear",					&adopt_sampler::_fmip_linear	,ShaderScriptSelf())
+			.def("fmag_none",					&adopt_sampler::_fmag_none		,ShaderScriptSelf())
+			.def("fmag_point",					&adopt_sampler::_fmag_point		,ShaderScriptSelf())
+			.def("fmag_linear",					&adopt_sampler::_fmag_linear	,ShaderScriptSelf()),
 
 		class_<adopt_compiler>("_compiler")
 			.def(								constructor<const adopt_compiler&>())
-			.def("begin",						&adopt_compiler::_pass			,return_reference_to(_1))
-			.def("sorting",						&adopt_compiler::_options		,return_reference_to(_1))
-			.def("emissive",					&adopt_compiler::_o_emissive	,return_reference_to(_1))
-			.def("distort",						&adopt_compiler::_o_distort		,return_reference_to(_1))
-			.def("wmark",						&adopt_compiler::_o_wmark		,return_reference_to(_1))
-			.def("fog",							&adopt_compiler::_fog			,return_reference_to(_1))
-			.def("zb",							&adopt_compiler::_ZB			,return_reference_to(_1))
-			.def("blend",						&adopt_compiler::_blend			,return_reference_to(_1))
-			.def("aref",						&adopt_compiler::_aref			,return_reference_to(_1))
+			.def("begin",						&adopt_compiler::_pass			,ShaderScriptSelf())
+			.def("sorting",						&adopt_compiler::_options		,ShaderScriptSelf())
+			.def("emissive",					&adopt_compiler::_o_emissive	,ShaderScriptSelf())
+			.def("distort",						&adopt_compiler::_o_distort		,ShaderScriptSelf())
+			.def("wmark",						&adopt_compiler::_o_wmark		,ShaderScriptSelf())
+			.def("fog",							&adopt_compiler::_fog			,ShaderScriptSelf())
+			.def("zb",							&adopt_compiler::_ZB			,ShaderScriptSelf())
+			.def("blend",						&adopt_compiler::_blend			,ShaderScriptSelf())
+			.def("aref",						&adopt_compiler::_aref			,ShaderScriptSelf())
 			.def("sampler",						&adopt_compiler::_sampler		),	// returns sampler-object
 
 		class_<adopt_blend>("blend")

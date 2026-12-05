@@ -39,7 +39,7 @@ private:
 	{
 		shared_str				path;
 		void					*hSrcFile, *hSrcMap;
-		u32						size;
+		u64						size;
 	};
 	DEFINE_MAP_PRED				(LPCSTR,FS_Path*,PathMap,PathPairIt,pred_str);
 	PathMap						pathes;
@@ -47,7 +47,7 @@ private:
 	DEFINE_SET_PRED				(file,files_set,files_it,file_pred);
     DEFINE_VECTOR				(archive,archives_vec,archives_it);
 
-	DEFINE_VECTOR				(_finddata_t,FFVec,FFIt);
+	DEFINE_VECTOR				(_finddatai64_t,FFVec,FFIt);
 
     int							m_iLockRescan	; 
     void						rescan_path		(LPCSTR full_path, BOOL bRecurse);

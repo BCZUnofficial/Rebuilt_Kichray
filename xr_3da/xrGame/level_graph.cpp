@@ -8,6 +8,7 @@
 
 #include "stdafx.h"
 #include "level_graph.h"
+#include "../LevelFileChecks.h"
 #include "profiler.h"
 
 LPCSTR LEVEL_GRAPH_NAME = "level.ai";
@@ -29,10 +30,13 @@ CLevelGraph::CLevelGraph		()
 	strconcat					(file_name,filename,LEVEL_GRAPH_NAME);
 #endif
 	m_reader					= FS.r_open	(file_name);
+	CHECK_OR_EXIT(m_reader, "Cannot read level.ai");
+	static_assert(sizeof(CHeader) == sizeof(hdrNODES) && sizeof(CVertex) == sizeof(NodeCompressed), "AI graph disk layout");
+	const char* error = level_file::ai(m_reader->pointer(), m_reader->length());
+	CHECK_OR_EXIT(!error, error);
 
 	// m_header & data
 	m_header					= (CHeader*)m_reader->pointer();
-	R_ASSERT					(header().version() == XRAI_CURRENT_VERSION);
 	m_reader->advance			(sizeof(CHeader));
 	m_nodes						= (CVertex*)m_reader->pointer();
 	m_row_length				= iFloor((header().box().max.z - header().box().min.z)/header().cell_size() + EPS_L + 1.5f);

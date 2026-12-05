@@ -141,7 +141,7 @@ void CDemoPlay::stat_Stop	()
 }
 
 #define FIX(a) while (a>=m_count) a-=m_count
-void spline1( float t, Fvector *p, Fvector *ret )
+static void DemoSpline( float t, Fvector *p, Fvector *ret )
 {
 	float     t2  = t * t;
 	float     t3  = t2 * t;
@@ -230,7 +230,7 @@ BOOL CDemoPlay::Process(Fvector &P, Fvector &D, Fvector &N, float& fFov, float& 
 			v[1].x = m2->m[i][0]; v[1].y = m2->m[i][1];  v[1].z = m2->m[i][2];
 			v[2].x = m3->m[i][0]; v[2].y = m3->m[i][1];  v[2].z = m3->m[i][2];
 			v[3].x = m4->m[i][0]; v[3].y = m4->m[i][1];  v[3].z = m4->m[i][2];
-			spline1	( t, &(v[0]), (Fvector *) &(Device.mView.m[i][0]) );
+			DemoSpline	( t, &(v[0]), (Fvector *) &(Device.mView.m[i][0]) );
 		}
 		
 		Fmatrix mInvCamera;

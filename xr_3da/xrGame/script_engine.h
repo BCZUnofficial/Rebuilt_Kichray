@@ -16,7 +16,9 @@
 extern "C" {
 	#include <lua.h>
 	#include <luajit.h>
+#ifndef _WIN64
 	#include <lcoco.h>
+#endif
 };
 //#define DBG_DISABLE_SCRIPTS
 

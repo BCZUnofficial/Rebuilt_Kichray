@@ -6,6 +6,7 @@ void	__stdcall xrMemCopy_x86					(LPVOID dest, const void* src, u32 n)
 }
 
 //-------------------------------------------------------------------------------------------------
+#ifndef _M_X64
 #define TINY_BLOCK_COPY 64 //upper limit for movsd type copy
 //The smallest copy uses the X86 "movsd"instruction,in an optimized
 //form which is an "unrolled loop".
@@ -213,3 +214,5 @@ $memcpy_final:
 		mov eax,[dest ];						// ret value =destination pointer
 	}
 }
+
+#endif

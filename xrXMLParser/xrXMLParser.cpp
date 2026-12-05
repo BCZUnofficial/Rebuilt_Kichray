@@ -459,6 +459,7 @@ LPCSTR CXml::CheckUniqueAttrib (XML_NODE* start_node, LPCSTR tag_name, LPCSTR at
 }
 #endif
 
+#ifndef KR_STATIC_SERVICES
 BOOL APIENTRY DllMain( HANDLE hModule, 
                        u32  ul_reason_for_call, 
                        LPVOID lpReserved
@@ -474,3 +475,4 @@ BOOL APIENTRY DllMain( HANDLE hModule,
 	}
     return TRUE;
 }
+#endif

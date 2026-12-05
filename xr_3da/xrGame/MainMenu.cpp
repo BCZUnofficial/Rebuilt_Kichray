@@ -17,6 +17,9 @@
 #include "gamespy/GameSpy_Available.h"
 #include "gamespy/CdkeyDecode/cdkeydecode.h"
 #include "string_table.h"
+#ifdef _WIN64
+#include "game_version.h"
+#endif
 
 #include "object_broker.h"
 
@@ -73,7 +76,9 @@ CMainMenu::CMainMenu	()
 	if(!g_dedicated_server)
 	{
 		g_btnHint						= xr_new<CUIButtonHint>();
+#ifndef _WIN64
 		m_pGameSpyFull					= xr_new<CGameSpy_Full>();
+#endif
 		
 		for (u32 i=0; i<u32(ErrMax); i++)
 		{
@@ -417,7 +422,7 @@ void CMainMenu::OnFrame()
 			Console->Show			();
 	}
 
-	if(IsActive() || m_sPDProgress.IsInProgress)
+	if(m_pGameSpyFull && (IsActive() || m_sPDProgress.IsInProgress))
 		m_pGameSpyFull->Update();
 
 	if(IsActive())
@@ -483,7 +488,8 @@ void CMainMenu::CheckForErrorDlg()
 
 void CMainMenu::SwitchToMultiplayerMenu()
 {
-	m_startDialog->Dispatch				(2,1);
+	if (m_pGameSpyFull)
+		m_startDialog->Dispatch(2,1);
 };
 
 void CMainMenu::DestroyInternal(bool bForce)
@@ -524,6 +530,7 @@ void CMainMenu::OnNoNewPatchFound				()
 
 void CMainMenu::OnDownloadPatch(CUIWindow*, void*)
 {
+	if (!m_pGameSpyFull) return;
 	CGameSpy_Available GSA;
 	shared_str result_string;
 	if (!GSA.CheckAvailableServices(result_string))
@@ -613,7 +620,7 @@ void	CMainMenu::OnRunDownloadedPatch			(CUIWindow*, void*)
 
 void CMainMenu::CancelDownload()
 {
-	m_pGameSpyFull->m_pGS_HTTP->StopDownload();
+	if (m_pGameSpyFull) m_pGameSpyFull->m_pGS_HTTP->StopDownload();
 	m_sPDProgress.IsInProgress	= false;
 }
 
@@ -679,6 +686,9 @@ void CMainMenu::OnConnectToMasterServerOkClicked(CUIWindow*, void*)
 
 LPCSTR CMainMenu::GetGSVer()
 {
+#ifdef _WIN64
+	return SOC_GAME_VERSION;
+#else
 	static string256	buff;
 	static string256	buff2;
 	if(m_pGameSpyFull)
@@ -691,4 +701,5 @@ LPCSTR CMainMenu::GetGSVer()
 	}
 
 	return buff2;
+#endif
 }

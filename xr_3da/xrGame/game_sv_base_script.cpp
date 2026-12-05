@@ -46,6 +46,11 @@ bool has_active_tutotial()
 	return (g_tutorial!=NULL);
 }
 
+static LPCSTR script_get_option_s(game_sv_GameState* state, LPCSTR options, LPCSTR name, LPCSTR fallback)
+{
+	return state->get_option_s(options, name, fallback);
+}
+
 #pragma optimize("s",on)
 void game_sv_GameState::script_register(lua_State *L)
 {
@@ -83,7 +88,7 @@ void game_sv_GameState::script_register(lua_State *L)
 		.def("setHMS"				,&xrTime::setHMS)
 		.def("setHMSms"				,&xrTime::setHMSms)
 		.def("set"					,&xrTime::set)
-		.def("get"					,&xrTime::get, out_value(_2) + out_value(_3) + out_value(_4) + out_value(_5) + out_value(_6) + out_value(_7) + out_value(_8))
+		.def("get"					,&xrTime::get, out_value<2>() + out_value<3>() + out_value<4>() + out_value<5>() + out_value<6>() + out_value<7>() + out_value<8>())
 		.def("dateToString"			,&xrTime::dateToString)
 		.def("timeToString"			,&xrTime::timeToString),
 		// declarations
@@ -106,7 +111,7 @@ void game_sv_GameState::script_register(lua_State *L)
 	.def("get_id_2_eid",		&game_sv_GameState::get_id_2_eid)
 
 	.def("get_option_i",		&game_sv_GameState::get_option_i)
-	.def("get_option_s",		&game_sv_GameState::get_option_s)
+	.def("get_option_s",		&script_get_option_s)
 	.def("u_EventSend",			&game_sv_GameState::u_EventSend)
 
 	.def("GenerateGameMessage",	&game_sv_GameState::GenerateGameMessage)

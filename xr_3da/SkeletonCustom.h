@@ -7,7 +7,7 @@
 #include		"bone.h"
 
 // consts
-const	u32					MAX_BONE_PARAMS		=	4;
+#include "SkinningTypes.h"
 const	u32					UCalc_Interval		=	100;	// 10 fps
 extern	xrCriticalSection	UCalc_Mutex			;
 
@@ -15,14 +15,12 @@ extern	xrCriticalSection	UCalc_Mutex			;
 class	ENGINE_API CKinematics;
 class	ENGINE_API CInifile;
 class	ENGINE_API CBoneData;
-class   ENGINE_API CBoneInstance;
 struct	SEnumVerticesCallback;
 // t-defs
 typedef xr_vector<CBoneData*>		vecBones;
 typedef vecBones::iterator			vecBonesIt;
 
 // callback
-typedef void (* BoneCallback)		(CBoneInstance* P);
 typedef void (* UpdateCallback)		(CKinematics*	P);
 
 // MT-locker
@@ -31,29 +29,7 @@ struct	UCalc_mtlock	{
 	~UCalc_mtlock()		{ UCalc_Mutex.Leave(); }
 };
 
-//*** Bone Instance *******************************************************************************
-#pragma pack(push,8)
-class ENGINE_API		CBoneInstance
-{
-public:
-	// data
-	Fmatrix				mTransform;							// final x-form matrix (local to model)
-	Fmatrix				mRenderTransform;					// final x-form matrix (model_base -> bone -> model)
-	BoneCallback		Callback;
-	void*				Callback_Param;
-	BOOL				Callback_overwrite;					// performance hint - don't calc anims
-	float				param			[MAX_BONE_PARAMS];	// 
-	u32					Callback_type;						//
-	// methods
-	void				construct		();
-	void				set_callback	(u32 Type, BoneCallback C, void* Param, BOOL overwrite=FALSE);
-	void				reset_callback	();
-	void				set_param		(u32 idx, float data);
-	float				get_param		(u32 idx);
 
-	u32					mem_usage		(){return sizeof(*this);}
-};
-#pragma pack(pop)
 
 //*** Shared Bone Data ****************************************************************************
 class ENGINE_API		CBoneData

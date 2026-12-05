@@ -4,6 +4,7 @@
 using std::swap;
 
 #include <type_traits>
+#include <new>
 
 #ifdef	__BORLANDC__
 #define M_NOSTDCONTAINERS_EXT
@@ -50,7 +51,7 @@ public:
 			xr_vector<T>		()								: std::vector<T>	()				{}
 			xr_vector<T>		(size_t _count, const T& _value): std::vector<T>	(_count,_value)	{}
 	explicit xr_vector<T>		(size_t _count)					: std::vector<T>	(_count)		{}
-	u32		size() const										{ return (u32)std::vector<T>::size();	} 
+	size_t		size() const										{ return std::vector<T>::size();	} 
 	void	clear()												{ erase(begin(),end());				} 
 };
 
@@ -77,7 +78,12 @@ public:
 													xalloc			(const xalloc<T>&)						{	}
 	template<class _Other>							xalloc			(const xalloc<_Other>&)					{	}
 	template<class _Other>	xalloc<T>&				operator=		(const xalloc<_Other>&)					{	return (*this);	}
-							pointer					allocate		(size_type n, const void* p=0) const	{	return xr_alloc<T>((u32)n);	}
+							pointer allocate(size_type n, const void* = 0) const
+	{
+		pointer ptr = xr_alloc<T>(n);
+		if (!ptr) throw std::bad_alloc();
+		return ptr;
+	}
 							char*					_charalloc		(size_type n)							{	return (char*)allocate(n); }
 							void					deallocate		(pointer p, size_type n) const			{	xr_free	(p);				}
 							void					deallocate		(void* p, size_type n) const			{	xr_free	(p);				}
@@ -96,7 +102,7 @@ struct xr_allocator {
 		typedef xalloc<T>	result;
 	};
 
-	static	void	*alloc		(const u32 &n)	{	return xr_malloc((u32)n);	}
+	static	void	*alloc		(size_t n)	{	return xr_malloc(n);	}
 	template <typename T>
 	static	void	dealloc		(T *&p)			{	xr_free(p);					}
 };
@@ -126,11 +132,11 @@ public:
 			xr_vector			()									: inherited	()					{}
 			xr_vector			(size_t _count, const T& _value)	: inherited	(_count,_value)		{}
 	explicit xr_vector			(size_t _count)						: inherited (_count)			{}
-	u32		size				() const							{ return (u32)inherited::size();} 
+	size_t		size				() const							{ return inherited::size();} 
 
 	void	clear_and_free		()									{ inherited::clear();			}
 	void	clear_not_free		()									{ erase(begin(),end());			}
-	void	clear_and_reserve	()									{ if ( capacity() <= (size()+size()/4) ) clear_not_free(); else { u32 old=size(); clear_and_free(); reserve(old); } }
+	void	clear_and_reserve	()									{ if ( capacity() <= (size()+size()/4) ) clear_not_free(); else { size_t old=size(); clear_and_free(); reserve(old); } }
 
 #ifdef M_DONTDEFERCLEAR_EXT
 	void	clear				()									{ clear_and_free	();			}
@@ -149,7 +155,7 @@ private:
 	typedef std::vector<bool,xalloc<bool> > inherited;
 
 public: 
-	u32		size				() const							{ return (u32)inherited::size();} 
+	size_t		size				() const							{ return inherited::size();} 
 	void	clear				()									{ erase(begin(),end());			} 
 };
 
@@ -159,7 +165,7 @@ private:
 	typedef std::vector<bool,allocator> inherited;
 
 public: 
-	u32		size				() const							{ return (u32)inherited::size();} 
+	size_t		size				() const							{ return inherited::size();} 
 	void	clear				()									{ erase(begin(),end());			} 
 };
 
@@ -170,7 +176,7 @@ public:
 	typedef typename allocator								allocator_type;
 	typedef typename allocator_type::value_type				value_type;
 	typedef typename allocator_type::size_type				size_type;
-	u32		size				() const							{return (u32)__super::size();	} 
+	size_t		size				() const							{return __super::size();	} 
 };
 
 // stack
@@ -184,7 +190,7 @@ public:
 	//explicit			stack(const allocator_type& _Al = allocator_type()) : c(_Al) {}
 	allocator_type		get_allocator	() const							{return (c.get_allocator()); }
 	bool				empty			() const							{return (c.empty()); }
-	u32					size			() const							{return c.size(); } 
+	size_t					size			() const							{return c.size(); } 
 	value_type&			top				()									{return (c.back()); }
 	const value_type&	top				() const							{return (c.back()); }
 	void				push			(const value_type& _X)				{c.push_back(_X); }
@@ -200,11 +206,11 @@ protected:
 	_C c;
 };
 
-template	<typename T, typename allocator = xalloc<T> >									class	xr_list 		: public std::list<T,allocator>			{ public: u32 size() const {return (u32)__super::size(); } };
-template	<typename K, class P=std::less<K>, typename allocator = xalloc<K> >				class	xr_set			: public std::set<K,P,allocator>		{ public: u32 size() const {return (u32)__super::size(); } };
-template	<typename K, class P=std::less<K>, typename allocator = xalloc<K> >				class	xr_multiset		: public std::multiset<K,P,allocator>	{ public: u32 size() const {return (u32)__super::size(); } };
-template	<typename K, class V, class P=std::less<K>, typename allocator = xalloc<std::pair<K,V> > >	class	xr_map 			: public std::map<K,V,P,allocator>		{ public: u32 size() const {return (u32)__super::size(); } };
-template	<typename K, class V, class P=std::less<K>, typename allocator = xalloc<std::pair<K,V> > >	class	xr_multimap		: public std::multimap<K,V,P,allocator>	{ public: u32 size() const {return (u32)__super::size(); } };
+template	<typename T, typename allocator = xalloc<T> >									class	xr_list 		: public std::list<T,allocator>			{ public: size_t size() const {return __super::size(); } };
+template	<typename K, class P=std::less<K>, typename allocator = xalloc<K> >				class	xr_set			: public std::set<K,P,allocator>		{ public: size_t size() const {return __super::size(); } };
+template	<typename K, class P=std::less<K>, typename allocator = xalloc<K> >				class	xr_multiset		: public std::multiset<K,P,allocator>	{ public: size_t size() const {return __super::size(); } };
+template	<typename K, class V, class P=std::less<K>, typename allocator = xalloc<std::pair<K,V> > >	class	xr_map 			: public std::map<K,V,P,allocator>		{ public: size_t size() const {return __super::size(); } };
+template	<typename K, class V, class P=std::less<K>, typename allocator = xalloc<std::pair<K,V> > >	class	xr_multimap		: public std::multimap<K,V,P,allocator>	{ public: size_t size() const {return __super::size(); } };
 
 #endif
 

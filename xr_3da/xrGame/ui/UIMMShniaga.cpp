@@ -145,6 +145,10 @@ void CUIMMShniaga::CreateList(xr_vector<CUIStatic*>& lst, CUIXml& xml_doc, LPCST
 
 	for (int i = 0; i < nodes_num; ++i)
 	{		
+#ifdef _WIN64
+		if (0 == xr_strcmp("btn_multiplayer", xml_doc.ReadAttrib("btn", i, "name")))
+			continue;
+#endif
 //		if (0 == xr_strcmp("btn_lastsave",xml_doc.ReadAttrib("btn", i, "name")))
 //		{
 //			if (g_actor && Actor()->g_Alive())

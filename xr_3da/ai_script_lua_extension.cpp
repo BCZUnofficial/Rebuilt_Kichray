@@ -7,7 +7,12 @@
 ////////////////////////////////////////////////////////////////////////////
 
 #include <stdarg.h>
+#ifdef _WIN64
+#include "../xrCore/xrCore.h"
+#include "EngineLinkage.h"
+#else
 #include "stdafx.h"
+#endif
 #include "ai_script_lua_extension.h"
 #include "ai_script_space.h"
 

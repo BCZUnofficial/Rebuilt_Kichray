@@ -17,6 +17,7 @@ void _STDCALL PrintInfo		(_PPMD_FILE* DecodedFile,_PPMD_FILE* EncodedFile)
 
 
 static LONG PPMd_Locked = 0;
+static bool model_initialized = false;
 
 static inline void
 PPMd_Lock()
@@ -37,8 +38,7 @@ void ppmd_initialize		()
 	if (trained_model)
 		trained_model->rewind	();
 
-	static bool	initialized	= false;
-	if (initialized)
+	if (model_initialized)
 		return;
 
 	string_path			file_name;
@@ -54,11 +54,24 @@ void ppmd_initialize		()
 		trained_model	= xr_new<stream>(buffer,buffer_size);
 	}
 
-	initialized		= true;
+	model_initialized = true;
 	if (StartSubAllocator(suballocator_size))
 		return;
 	
 	exit			(-1);
+}
+
+void ppmd_finalize()
+{
+    PPMd_Lock();
+    if (trained_model) {
+        void* buffer = trained_model->buffer();
+        xr_free(buffer);
+        xr_delete(trained_model);
+    }
+    StopSubAllocator();
+    model_initialized = false;
+    PPMd_Unlock();
 }
 
 u32 ppmd_compress	(void *dest_buffer, const u32 &dest_buffer_size, const void *source_buffer, const u32 &source_buffer_size)

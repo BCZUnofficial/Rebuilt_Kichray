@@ -6,10 +6,14 @@
 #include "xrMessages.h"
 
 u64		g_qwStartGameTime		= 12*60*60*1000;
+#ifdef KR_STATIC_GAME
+float g_fTimeFactor;
+#else
 float	g_fTimeFactor			= pSettings->r_float("alife","time_factor");
+#endif
 u64		g_qwEStartGameTime		= 12*60*60*1000;
 
-ENGINE_API	bool g_dedicated_server;
+extern ENGINE_API	bool g_dedicated_server;
 
 xr_token game_types[];
 

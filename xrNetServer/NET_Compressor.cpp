@@ -380,7 +380,7 @@ u16 NET_Compressor::Compress(BYTE* dest, const u32 &dest_size, BYTE* src, const 
 		CS.Leave();
 	}
 
-	if( compressed_size < count ) 
+	if( compressed_size > offset && compressed_size < count ) 
 	{
 		*dest = NET_TAG_COMPRESSED;
 		

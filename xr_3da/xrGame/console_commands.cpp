@@ -1312,7 +1312,7 @@ public:
 	CCC_GSCheckForUpdates(LPCSTR N) : IConsole_Command(N)  { bEmptyArgsHandled = true; };
 	virtual void Execute(LPCSTR arguments)
 	{
-		if (!MainMenu()) return;
+		if (!MainMenu() || !MainMenu()->GetGS()) return;
 		/*
 		CGameSpy_Available GSA;
 		shared_str result_string;

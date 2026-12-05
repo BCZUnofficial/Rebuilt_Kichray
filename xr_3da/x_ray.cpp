@@ -38,8 +38,8 @@ extern	int PASCAL IntroDSHOW_wnd	(HINSTANCE hInstC, HINSTANCE hInstP, LPSTR lpCm
 int		max_load_stage = 0;
 
 // computing build id
-XRCORE_API	LPCSTR	build_date;
-XRCORE_API	u32		build_id;
+extern XRCORE_API	LPCSTR	build_date;
+extern XRCORE_API	u32		build_id;
 
 //#define NO_SINGLE
 #define NO_MULTI_INSTANCES
@@ -346,7 +346,7 @@ Memory.mem_usage();
 	destroyEngine();
 }
 
-static BOOL CALLBACK logDlgProc( HWND hw, UINT msg, WPARAM wp, LPARAM lp )
+static INT_PTR CALLBACK logDlgProc( HWND hw, UINT msg, WPARAM wp, LPARAM lp )
 {
 	switch( msg ){
 		case WM_DESTROY:
@@ -540,7 +540,9 @@ BOOL IsOutOfVirtualMemory()
 #define VIRT_ERROR_SIZE 256
 #define VIRT_MESSAGE_SIZE 512
 
+#if defined(_M_IX86)
 	SECUROM_MARKER_HIGH_SECURITY_ON(1)
+#endif
 
 	MEMORYSTATUSEX statex;
 	DWORD dwPageFileInMB = 0;
@@ -572,14 +574,16 @@ BOOL IsOutOfVirtualMemory()
 
 	MessageBox( NULL , pszMessage , pszError , MB_OK | MB_ICONHAND );
 
+#if defined(_M_IX86)
 	SECUROM_MARKER_HIGH_SECURITY_OFF(1)
+#endif
 
 	return 1;
 }
 
 
 typedef void DUMMY_STUFF (const void*,const u32&,void*);
-XRCORE_API DUMMY_STUFF	*g_temporary_stuff;
+extern XRCORE_API DUMMY_STUFF	*g_temporary_stuff;
 
 #define TRIVIAL_ENCRYPTOR_DECODER
 #include "trivial_encryptor.h"
@@ -919,6 +923,20 @@ CApplication::~CApplication()
 
 extern CRenderDevice Device;
 
+#ifdef _WIN64
+static bool IsLocalSinglePlayerStart(LPCSTR server, LPCSTR client)
+{
+    if (!server || !*server || !client) return false;
+    const char* mode = strchr(server, '/');
+    if (!mode || mode == server) return false;
+    ++mode;
+    if (strncmp(mode, "single", 6) != 0 || (mode[6] && mode[6] != '/')) return false;
+    const size_t hostLength = strcspn(client, "/");
+    return (hostLength == 9 && _strnicmp(client, "localhost", 9) == 0) ||
+           (hostLength == 9 && strncmp(client, "127.0.0.1", 9) == 0);
+}
+#endif
+
 void CApplication::OnEvent(EVENT E, u64 P1, u64 P2)
 {
 	if (E==eQuit)
@@ -935,6 +953,16 @@ void CApplication::OnEvent(EVENT E, u64 P1, u64 P2)
 	{
 		LPSTR		op_server		= LPSTR	(P1);
 		LPSTR		op_client		= LPSTR	(P2);
+#ifdef _WIN64
+        if (!IsLocalSinglePlayerStart(op_server, op_client))
+        {
+            Msg("! Multiplayer is unavailable in this x64 single-player build.");
+            xr_free(op_server);
+            xr_free(op_client);
+            NativeRestoreMenuAfterWorldRequest();
+            return;
+        }
+#endif
         if (!GetRenderDeviceBackend().SupportsWorldRendering())
         {
             Msg("! R4 startup build supports menus only. Restart with R2 to load a level.");

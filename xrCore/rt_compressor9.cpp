@@ -2,6 +2,7 @@
 #pragma hdrstop
 
 #include "rt_lzo1x.h"
+#include "rt_compression_buffer.h"
 
 
 //==============================================================================
@@ -12,6 +13,7 @@
 __declspec(thread) HEAP_ALLOC(rtc9_wrkmem,LZO1X_999_MEM_COMPRESS);
 
 
+static bool dictionary_initialized = false;
 static u8*  _LZO_Dictionary     = NULL;
 static u32  _LZO_DictionarySize = 0;
 
@@ -21,9 +23,7 @@ static u32  _LZO_DictionarySize = 0;
 void
 rtc9_initialize()
 {
-    static bool initialized = false;
-
-    if( initialized )
+    if (dictionary_initialized)
         return;
 
     VERIFY(lzo_init()==LZO_E_OK);
@@ -51,7 +51,7 @@ rtc9_initialize()
 	    Msg( "\"%s\" not found", file_name );
 	}
 
-	initialized = true;
+    dictionary_initialized = true;
 }
 
 
@@ -60,6 +60,7 @@ rtc9_initialize()
 void
 rtc9_uninitialize()
 {
+    dictionary_initialized = false;
     if( _LZO_Dictionary )
     {
         xr_free( _LZO_Dictionary );
@@ -75,8 +76,7 @@ rtc9_uninitialize()
 u32		
 rtc9_csize( u32 in )
 {
-    VERIFY(in);
-    return in + in/64 + 16 + 3;
+    return rtc_csize(in);
 }
 
 
@@ -85,7 +85,9 @@ rtc9_csize( u32 in )
 u32		
 rtc9_compress( void* dst, u32 dst_len, const void* src, u32 src_len )
 {
-    u32 out_size = dst_len;    
+    LzoCompressionBuffer output(dst, dst_len, src_len);
+    if (!output.data() || !src) return 0;
+    lzo_uint out_size = 0;
 	int r        = LZO_E_ERROR;
 
     rtc9_initialize();
@@ -93,21 +95,19 @@ rtc9_compress( void* dst, u32 dst_len, const void* src, u32 src_len )
 	if( _LZO_Dictionary )
 	{
         r = lzo1x_999_compress_dict( (const lzo_byte *)src, (lzo_uint)src_len, 
-                                     (lzo_byte *)dst, (lzo_uintp)&out_size, 
+                                     (lzo_byte *)output.data(), &out_size,
                                      rtc9_wrkmem, _LZO_Dictionary, _LZO_DictionarySize
                                    );
 	}
 	else
 	{
 	    r = lzo1x_999_compress( (const lzo_byte *)src, (lzo_uint)src_len, 
-		                        (lzo_byte *)dst, (lzo_uintp) &out_size, 
+		                        (lzo_byte *)output.data(), &out_size,
 		                        rtc9_wrkmem
 		                      );
     }
     
-	VERIFY(r==LZO_E_OK);
-	
-	return	out_size;
+	return output.finish(r, out_size);
 }
 
 
@@ -116,7 +116,8 @@ rtc9_compress( void* dst, u32 dst_len, const void* src, u32 src_len )
 u32		
 rtc9_decompress( void* dst, u32 dst_len, const void* src, u32 src_len )
 {
-	u32	    out_size = dst_len;
+	lzo_uint	    out_size = dst_len;
+    if (!dst || !src || !src_len) return 0;
 	int     r        = LZO_E_ERROR;
     
     rtc9_initialize();
@@ -124,20 +125,18 @@ rtc9_decompress( void* dst, u32 dst_len, const void* src, u32 src_len )
     if( _LZO_Dictionary )
     {
         r = lzo1x_decompress_dict_safe( (const lzo_byte*)src, (lzo_uint)src_len, 
-                                        (lzo_byte*)dst, (lzo_uintp)&out_size,
+                                        (lzo_byte*)dst, &out_size,
                                         NULL, _LZO_Dictionary, _LZO_DictionarySize
                                       );
     }
     else
     {
-	    r = lzo1x_decompress( (const lzo_byte*)src, (lzo_uint)src_len,
-                              (lzo_byte*)dst, (lzo_uintp)&out_size,
+	    r = lzo1x_decompress_safe( (const lzo_byte*)src, (lzo_uint)src_len,
+                              (lzo_byte*)dst, &out_size,
 		                      NULL
 		                    );
     }
 
-    VERIFY(r==LZO_E_OK);
-
-    return	out_size;
+    return r == LZO_E_OK && out_size <= dst_len ? static_cast<u32>(out_size) : 0;
 }
 

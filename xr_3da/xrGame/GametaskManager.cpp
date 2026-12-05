@@ -18,7 +18,12 @@
 #include <malloc.h>
 #pragma warning(pop)
 
+#ifdef KR_STATIC_GAME
+// The string pool comes up after EXE static constructors.
+shared_str g_active_task_id;
+#else
 shared_str	g_active_task_id			= "";
+#endif
 u16			g_active_task_objective_id	= u16(-1);
 
 struct FindTaskByID{

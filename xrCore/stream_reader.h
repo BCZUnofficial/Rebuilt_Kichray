@@ -4,27 +4,25 @@
 class XRCORE_API CStreamReader : public IReaderBase<CStreamReader> {
 private:
 	HANDLE	m_file_mapping_handle;
-	u32		m_start_offset;
+	u64		m_start_offset;
 	u32		m_file_size;
-	u32		m_archive_size;
+	u64		m_archive_size;
 	u32		m_window_size;
 
 private:
 	u32		m_current_offset_from_start;
 	u32		m_current_window_size;
 	u8		*m_current_map_view_of_file;
+	u32		m_position;
 	u8		*m_start_pointer;
-	u8		*m_current_pointer;
 
 private:
-			void			map					(const u32 &new_offset);
-	IC		void			unmap				();
-	IC		void			remap				(const u32 &new_offset);
+    bool map(u32 offset);
+    void unmap();
 
 private:
-	// should not be called
-	IC						CStreamReader		(const CStreamReader &object);
-	IC		CStreamReader	&operator=			(const CStreamReader &);
+    CStreamReader(const CStreamReader&) = delete;
+    CStreamReader& operator=(const CStreamReader&) = delete;
 
 public:
 	IC						CStreamReader		();
@@ -37,13 +35,16 @@ public:
 								const u32 &archive_size,
 								const u32 &window_size
 							);
-	virtual	void			destroy				();
+	bool construct_region(HANDLE mapping, u64 base, u32 length, u64 physical_size, u32 window);
+    bool try_read(void* buffer, u32 bytes);
+    bool seek_to(u32 offset);
+    virtual	void			destroy				();
 
 public:
 	IC		const HANDLE	&file_mapping_handle() const;
 	IC		u32				elapsed				() const;
 	IC		const u32		&length				() const;
-	IC		void			seek				(const int &offset);
+	IC		void			seek				(const u32 &offset);
 	IC		u32				tell				() const;
 	IC		void			close				();
 
