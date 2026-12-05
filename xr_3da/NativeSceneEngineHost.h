@@ -63,13 +63,15 @@ class NativeSceneEngineHost
 {
 public:
     struct LodItem {native_scene::VisualId visual;float distance_squared,ssa;};
-    typedef void (*StaticFeedback)(void*,IRender_Visual*);
+    typedef void (*StaticFeedback)(void*,native_scene::VisualId);
     NativeSceneEngineHost(IRender_interface&,native_scene_visibility::PortalScene&,
         native_scene_visibility::Hom&,INativeSceneMaterials&,INativeSceneLighting&);
     ~NativeSceneEngineHost();
     void BuildLevelTree(const xr_vector<IRender_Visual*>& visuals);
     void ForgetVisual(IRender_Visual*);
     IRender_Visual* Visual(native_scene::VisualId) const;
+    IRender_Visual* FindVisual(native_scene::VisualId) const;
+    u32 VisualGeneration() const;
     void ClearGraphs();
     void Calculate(const native_scene::CameraSettings&);
     void ConfigurePhase(bool normal,bool priority0,bool priority1,bool capture_wallmarks=false);

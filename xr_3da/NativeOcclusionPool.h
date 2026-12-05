@@ -78,7 +78,7 @@ public:
     void End(std::uint32_t& id)
     {
         if(!enabled_)return;
-        backend_.Require(id<used_.size()&&used_[id].query,"invalid occlusion query id");
+        backend_.Require(id<used_.size()&&used_[id].query&&!used_[id].ended,"invalid or already ended occlusion query");
         backend_.End(used_[id].query);used_[id].ended=true;
     }
     std::uint32_t Get(std::uint32_t& id)

@@ -13,12 +13,13 @@ namespace native_texture_source { struct Plan; }
 // No legacy device, surface, texture, or translated graphics call is used.
 // Consumes source (also on failure); encoded bytes must remain alive until return.
 // On failure result is unchanged. The caller owns the returned CPU image.
+// encode_lanes includes the caller; extra lanes only encode large resampled BC mips on x64.
 HRESULT NativeNormalizeSourceDDSDX11(ID3D11Device* device,
     ID3D11DeviceContext* context, const void* encoded, std::size_t bytes,
     native_resource_data::Image&& source,
     const native_texture_source::Plan& plan,
     native_resource_data::Image& result, std::string& error,
-    native_resource_data::LoadMetrics* metrics=nullptr);
+    native_resource_data::LoadMetrics* metrics=nullptr, unsigned encode_lanes=1);
 
 // Extend a static Details atlas from its last authored mip. The upper levels
 // and the original GPU format are preserved, including on allocation failure.

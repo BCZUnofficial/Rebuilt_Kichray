@@ -47,9 +47,9 @@ public:
     }vis;
     struct ShadowState
     {
-        enum{Counting=0,Working=1,UsingCache=3};int state;u32 frame_sleep;xr_vector<IRender_Visual*> invisible;
-        u32 test_count=0,test_current=0,query_id=0,query_frame=0xffffffffu;
-        IRender_Visual* query_visual=nullptr;
+        enum{Counting=0,Working=1,UsingCache=3};int state;u32 frame_sleep;
+        xr_vector<u32> invisible; // Scene visual IDs, valid within scene_generation.
+        u32 test_count=0,test_current=0,pending_slot=~0u,scene_generation=~0u;
     }shadow_state;
     u32 m_xform_frame=~0u;Fmatrix m_xform;
     explicit NativeSceneLight(NativeSceneLightOwner&);

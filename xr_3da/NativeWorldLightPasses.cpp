@@ -344,7 +344,7 @@ struct NativeWorldLightPasses::Impl:INativeLightLifecycle,INativeLightQueryBridg
     Impl(NativeWorldScene& s,NativeDeviceDX11& d,NativeRenderResourcesDX11& c)
         :scene(s),core(c),gpu(d,c,s.DrawContext().GPU(),s.DrawContext().VertexStream()),
          device(d),gpu_metrics(d,strstr(Core.Params,"-r4_light_metrics")!=nullptr),shafts(d),rain(d),
-         queries(d,strstr(Core.Params,"-no_occq")==nullptr),visibility(s.Host(),*this){}
+         queries(d,strstr(Core.Params,"-no_occq")==nullptr),visibility(s.Host(),queries){}
     void Check(HRESULT hr){R_ASSERT2(SUCCEEDED(hr),gpu.LastDiagnostic());}
     void QueryCheck(HRESULT hr){R_ASSERT2(SUCCEEDED(hr),queries.LastDiagnostic());}
     void EndShadow(){if(scene.DrawContext().Active())scene.DrawContext().EndShadow();}
@@ -352,7 +352,7 @@ struct NativeWorldLightPasses::Impl:INativeLightLifecycle,INativeLightQueryBridg
     {
         static_jobs.Cancel(&light);
         NativeLightVisibilityDiscard(light,*this);
-        visibility.Flush(light);spots.erase(&light);auto i=projectors.find(&light);
+        visibility.Cancel(light);spots.erase(&light);auto i=projectors.find(&light);
         if(i!=projectors.end()){for(auto*& texture:i->second.textures)core.ReleaseTexture(texture);projectors.erase(i);}
     }
     void TextureChanged(NativeSceneLight& light)override
@@ -463,7 +463,7 @@ struct NativeWorldLightPasses::Impl:INativeLightLifecycle,INativeLightQueryBridg
     void ShadowPriorities(){scene.ConfigurePhase(false,true,profile.translucent_shadows);}
     void DefaultPriorities(){scene.ConfigurePhase(false,true,false);}
     void Priority(bool a,bool b){scene.ConfigurePhase(false,a,b);}
-    void VisibilityBegin(NativeSceneLight* light){visibility.Begin(*light);}
+    void VisibilityBegin(NativeSceneLight* light){visibility.Begin(*light,Spot(light).size);}
     void VisibilityEnd(NativeSceneLight* light){visibility.End(*light);}
     void Subspace(NativeSceneLight* light)
     {
@@ -551,8 +551,6 @@ struct NativeWorldLightPasses::Impl:INativeLightLifecycle,INativeLightQueryBridg
         draw.depth_bounds={packet.depth_bounds.enabled,packet.depth_bounds.minimum,packet.depth_bounds.maximum};
         Check(gpu.Reflected(draw)); // Source LEQUAL/ref1; no local marker increment.
     }
-    void FlushShadowVisibility(NativeSceneLight* light){visibility.Flush(*light);}
-    void ShadowFlushFailed(std::size_t i,NativeSceneLight* light){Msg("! Native light shadow query flush failed [%u] %p",u32(i),light);}
     native_sun::Plan Build(native_sun::Cascade cascade)
     {
         auto& sun=scene.Lights().Checked(*scene.Lights().sun_adapted);const auto& env=g_pGamePersistent->Environment().CurrentEnv;
@@ -1061,19 +1059,20 @@ void NativeWorldLightPasses::Create(const NativeWorldLightingProfileDX11& profil
 void NativeWorldLightPasses::CreateQueries(){impl_->QueryCheck(impl_->queries.Create());impl_->queries.SetWaitSleep(ps_r2_wait_sleep);}
 void NativeWorldLightPasses::ResetBegin()
 {
+    impl_->visibility.CancelAll();
     impl_->static_jobs.Cancel();
     impl_->gpu_metrics.Reset();
     if(!impl_->created)return;
     impl_->scene.DrawContext().GPU().SetWaterRainView({});
     impl_->ClearWaterDirect();impl_->water_direct.Release();
     impl_->ClearLocalVisibility();impl_->EndShadow();impl_->gpu.SetSurfaceWetness(nullptr,Device.dwFrame);impl_->shafts.ReleaseTargets();impl_->rain.ReleaseTargets();
-    for(std::size_t i=0;i<impl_->scene.Lights().last_frame.size();++i)if(auto* light=impl_->scene.Lights().last_frame[i])
-        try{impl_->visibility.Reset(*light);}catch(...){impl_->ShadowFlushFailed(i,light);}
     impl_->scene.Lights().last_frame.clear();impl_->gpu.ReleaseTargets();impl_->queries.Destroy(true);impl_->accumulator_frame=0xffffffffu;
 }
 void NativeWorldLightPasses::ResetEnd(){if(impl_->created){impl_->QueryCheck(impl_->queries.Create(2*768,true));impl_->Check(impl_->gpu.ResetSourceTargets(RandomInt,nullptr));impl_->Check(impl_->gpu.SetMipBias(ps_r2_tf_Mipbias));impl_->Check(impl_->gpu.Resize(Device.dwWidth,Device.dwHeight));}}
 void NativeWorldLightPasses::BeforeLevelUnload()
 {
+    impl_->visibility.CancelAll();
+    impl_->visibility.Report();
     impl_->surface_grids = {};
     impl_->contact_grid = {};
     impl_->history_frame = 0xffffffffu;
@@ -1092,9 +1091,6 @@ void NativeWorldLightPasses::BeforeLevelUnload()
     impl_->core.ReleaseTexture(impl_->caustic_water_normal);
     impl_->gpu.SetSurfaceWetness(nullptr,Device.dwFrame);impl_->shafts.ReleaseTargets();impl_->rain.ReleaseTargets();
     impl_->rain_bounds_ready=false;impl_->core.ReleaseTexture(impl_->rain_splash);impl_->core.ReleaseTexture(impl_->rain_flowing);
-    // Source level_Unload lets each light's smapvis destructor flush once.
-    // A frame-wide pre-flush here leaves query_frame unchanged and makes the
-    // following Retiring callback consume the already-retired query ID again.
     impl_->scene.Lights().last_frame.clear();
     impl_->normal.clear();impl_->pending.clear();impl_->receivers.clear();impl_->casters.clear();
 }
@@ -1199,11 +1195,16 @@ void NativeWorldLightPasses::PreparePackages()
         auto& metrics=impl_->cpu_metrics;
         const u64 start=metrics.recording?LightCpuMetrics::Tick():0;
         context->Flush();
+        impl_->visibility.LocalFlushed();
         if(metrics.recording)metrics.submit.Add(LightCpuMetrics::Tick()-start);
     }
     impl_->query_owners.DiscardMissing(Device.dwFrame,*impl_);
 }
-void NativeWorldLightPasses::FlushPreviousShadows(){native_lighting::FlushPreviousShadows(impl_->scene.Lights().last_frame,*impl_);}
+void NativeWorldLightPasses::FlushPreviousShadows()
+{
+    impl_->visibility.PollAll();
+    impl_->scene.Lights().last_frame.clear();
+}
 void NativeWorldLightPasses::RenderRain(INativeWorldLightConsumers& consumers)
 {
     impl_->consumers=&consumers;impl_->RenderRain();impl_->consumers=nullptr;

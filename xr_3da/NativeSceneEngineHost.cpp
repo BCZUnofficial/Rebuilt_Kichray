@@ -63,6 +63,7 @@ struct NativeSceneEngineHost::Impl
     ShadowVisit* shadow_visit=nullptr;
     xr_map<IRender_Visual*,native_scene::VisualId> ids;
     xr_vector<VisualSlot*> slots;
+    u32 visual_generation=0;
     xr_vector<ISpatial*> objects;
     native_scene::GraphContext graph{};
     native_scene::CameraThresholds thresholds{};
@@ -221,7 +222,7 @@ struct NativeSceneEngineHost::Impl
         if(matrix)dynamic[priority].Insert(key,{item.ssa,item.object,item.visual,item.world});
         else normal[priority].Insert(key,{item.ssa,item.visual});
     }
-    void FeedbackStatic(native_scene::VisualId id){R_ASSERT(feedback);feedback(feedback_context,&Get(id));}
+    void FeedbackStatic(native_scene::VisualId id){R_ASSERT(feedback);feedback(feedback_context,id);}
     void RecordBounds(bool matrix,const native_scene::GraphItem& item)
     {
         R_ASSERT(recorder);const Fbox& box=Get(item.visual).vis.box;
@@ -348,6 +349,9 @@ void NativeSceneEngineHost::ForgetVisual(IRender_Visual* v)
     impl_->slots[it->second]->visual=nullptr;impl_->ids.erase(it);
 }
 IRender_Visual* NativeSceneEngineHost::Visual(native_scene::VisualId id)const{return &impl_->Get(id);}
+IRender_Visual* NativeSceneEngineHost::FindVisual(native_scene::VisualId id)const
+{return id<impl_->slots.size()?impl_->slots[id]->visual:nullptr;}
+u32 NativeSceneEngineHost::VisualGeneration()const{return impl_->visual_generation;}
 void NativeSceneEngineHost::ClearGraphs()
 {
     for(u32 i=0;i<2;++i){impl_->normal[i]=native_scene::OpaqueGraph<native_scene::NormalItem>();impl_->dynamic[i]=native_scene::OpaqueGraph<native_scene::DynamicItem>();}
@@ -360,6 +364,7 @@ void NativeSceneEngineHost::ClearGraphs()
     impl_->ids.clear();
     for(auto* slot:impl_->slots)xr_delete(slot);
     impl_->slots.clear();
+    ++impl_->visual_generation;
     impl_->transform=&Fidentity;impl_->graph.world=native_scene::IdentityMatrix();impl_->graph.object=0;
 }
 void NativeSceneEngineHost::Calculate(const native_scene::CameraSettings& settings)

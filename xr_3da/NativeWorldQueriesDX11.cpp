@@ -28,7 +28,9 @@ struct NativeWorldQueriesDX11::Impl
     bool Create(Handle& query)
     {
         D3D11_QUERY_DESC desc={D3D11_QUERY_OCCLUSION,0};
-        return SUCCEEDED(device.BorrowedView().device->CreateQuery(&desc,&query));
+        const HRESULT hr=device.BorrowedView().device->CreateQuery(&desc,&query);
+        if(Lost(hr))Check(hr,"device lost while creating occlusion query");
+        return SUCCEEDED(hr);
     }
     void Release(Handle& query){if(query){query->Release();query=nullptr;}}
     void Begin(Handle query){device.BorrowedView().context->Begin(query);}
@@ -81,6 +83,12 @@ struct NativeWorldQueriesDX11::Impl
         catch(const std::bad_alloc&){local_growth_allowed=false;return S_FALSE;}
         return local_pool.TryBegin(id,order)?S_OK:S_FALSE;
     }
+    HRESULT TryGetFrom(native_lighting::OcclusionPool<Impl>& source,std::uint32_t& id,std::uint32_t& fragments)
+    {
+        const auto result=source.TryGet(id,fragments);
+        if(result==native_lighting::QueryRead::Pending)return S_FALSE;
+        return result==native_lighting::QueryRead::Ready?S_OK:error;
+    }
     HRESULT WaitPrevious()
     {
         Require(sync[0]&&sync[1],"source frame events not initialized");
@@ -99,6 +107,7 @@ struct NativeWorldQueriesDX11::Impl
     {
         Require(sync[0]&&sync[1],"source frame events not initialized");
         grew_locals_this_frame=false;
+        if(pool.ReclaimDiscarded()!=native_lighting::QueryRead::Ready)return error;
         if(local_pool.ReclaimDiscarded()!=native_lighting::QueryRead::Ready)return error;
         sync_index=(sync_index+1)%2;device.BorrowedView().context->End(sync[sync_index]);issued[sync_index]=true;return S_OK;
     }
@@ -115,6 +124,15 @@ HRESULT NativeWorldQueriesDX11::Begin(std::uint32_t& id,std::uint32_t& order)
 {try{order=impl_->pool.Begin(id);return S_OK;}catch(const QueryFailure& e){return e.hr;}catch(const std::bad_alloc&){return E_OUTOFMEMORY;}}
 HRESULT NativeWorldQueriesDX11::TryBegin(std::uint32_t& id,std::uint32_t& order)
 {try{return impl_->TryBeginLocal(id,order);}catch(const QueryFailure& e){return e.hr;}catch(const std::bad_alloc&){return E_OUTOFMEMORY;}}
+HRESULT NativeWorldQueriesDX11::TryBeginCaster(std::uint32_t& id)
+{
+    try{
+        std::uint32_t ticket=UINT32_MAX,order=0;
+        if(!impl_->pool.TryBegin(ticket,order)||ticket==UINT32_MAX)return S_FALSE;
+        id=ticket;
+        return S_OK;
+    }catch(const QueryFailure& e){return e.hr;}
+}
 HRESULT NativeWorldQueriesDX11::EndLocal(std::uint32_t& id)
 {try{impl_->local_pool.End(id);return S_OK;}catch(const QueryFailure& e){return e.hr;}}
 HRESULT NativeWorldQueriesDX11::End(std::uint32_t& id)
@@ -122,13 +140,11 @@ HRESULT NativeWorldQueriesDX11::End(std::uint32_t& id)
 HRESULT NativeWorldQueriesDX11::Get(std::uint32_t& id,std::uint32_t& fragments)
 {try{impl_->error=S_OK;fragments=impl_->pool.Get(id);return impl_->error;}catch(const QueryFailure& e){return e.hr;}catch(const std::bad_alloc&){return E_OUTOFMEMORY;}}
 HRESULT NativeWorldQueriesDX11::TryGet(std::uint32_t& id,std::uint32_t& fragments)
-{
-    try{
-        const auto result=impl_->local_pool.TryGet(id,fragments);
-        if(result==native_lighting::QueryRead::Pending)return S_FALSE;
-        return result==native_lighting::QueryRead::Ready?S_OK:impl_->error;
-    }catch(const QueryFailure& e){return e.hr;}
-}
+{try{return impl_->TryGetFrom(impl_->local_pool,id,fragments);}catch(const QueryFailure& e){return e.hr;}}
+HRESULT NativeWorldQueriesDX11::TryGetCaster(std::uint32_t& id,std::uint32_t& fragments)
+{try{return impl_->TryGetFrom(impl_->pool,id,fragments);}catch(const QueryFailure& e){return e.hr;}}
+HRESULT NativeWorldQueriesDX11::DiscardCaster(std::uint32_t& id)
+{try{impl_->pool.Discard(id);return S_OK;}catch(const QueryFailure& e){return e.hr;}}
 HRESULT NativeWorldQueriesDX11::Discard(std::uint32_t& id)
 {try{impl_->local_pool.Discard(id);return S_OK;}catch(const QueryFailure& e){return e.hr;}}
 HRESULT NativeWorldQueriesDX11::SynchronizeFrame()

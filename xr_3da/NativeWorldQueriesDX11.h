@@ -18,6 +18,15 @@ public:
     // S_FALSE on exhaustion
     // leaves both outputs untouched and the source caster pool available.
     HRESULT TryBegin(std::uint32_t& id,std::uint32_t& source_order);
+    // Main pool. S_OK returns a ticket (zero is valid); S_FALSE leaves id
+    // unchanged when no query can be issued. Close a successful issue with End.
+    HRESULT TryBeginCaster(std::uint32_t& id);
+    // One DONOTFLUSH read. S_OK consumes id and returns the sample count.
+    // S_FALSE and failed HRESULTs leave both outputs owned by the caller.
+    HRESULT TryGetCaster(std::uint32_t& id,std::uint32_t& fragments);
+    // End must have succeeded. Invalidate id now and retire the physical
+    // query once its result is ready, or release it when the pool is destroyed.
+    HRESULT DiscardCaster(std::uint32_t& id);
     HRESULT EndLocal(std::uint32_t& id);
     HRESULT End(std::uint32_t& id);
     HRESULT Get(std::uint32_t& id,std::uint32_t& fragments);

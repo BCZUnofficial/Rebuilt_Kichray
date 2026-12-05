@@ -22,12 +22,12 @@ float SurfaceSunNeighborhood(float3 center, float visibility)
     float2 slope = (raw.zx - raw.ww) / scale;
     float3 plane = float3(slope, raw.w - projection.z - dot(slope,ray));
     float error = abs((raw.w - raw.x) - (raw.z - raw.y));
-    float weight = 1.0 - smoothstep(9.0,12.0,center.z);
-    if (error <= 6.0 / 16777215.0 && dot(plane,plane) > 1e-14) {
-        float facing = dot(normalize(plane), -Ldynamic_dir.xyz);
-        weight *= 1.0 - smoothstep(0.0, 0.12, facing);
-        [branch] if (weight <= 0.0) return visibility;
-    }
+    // At a crease the four depths can belong to different faces. Keep the
+    // shadow-map result unless these samples establish a single receiver plane.
+    if (error > 6.0 / 16777215.0 || dot(plane,plane) <= 1e-14) return visibility;
+    float facing = dot(normalize(plane), -Ldynamic_dir.xyz);
+    float weight = (1.0 - smoothstep(9.0,12.0,center.z)) * (1.0 - smoothstep(0.0, 0.12, facing));
+    [branch] if (weight <= 0.0) return visibility;
 
     int reach = (int)clamp(round(0.020 / (abs(scale.y) * center.z)), 2.0, 6.0);
     // Slide the small footprint inwards at the viewport edge; every witness

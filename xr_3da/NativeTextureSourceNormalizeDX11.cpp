@@ -9,6 +9,9 @@
 #include <cstring>
 #include <new>
 #include <vector>
+#if defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 
 namespace
 {
@@ -83,7 +86,82 @@ void Decode(const ImageLevel& level,ImageFormat format,std::vector<Pixel>& pixel
 }
 unsigned Quantize(float value,unsigned max)
 {return unsigned((std::max)(0.f,(std::min)(1.f,value))*float(max)+.5f);}
-void EncodeRows(const void* pixels,size_t pitch,unsigned w,unsigned h,ImageFormat format,bool dither,ImageLevel& out,LoadMetrics* metrics)
+struct BCBlockRows
+{
+    const unsigned char* pixels;
+    size_t input_pitch;
+    unsigned width, height, kind;
+    bool dither;
+    unsigned char* output;
+    size_t output_pitch;
+
+    void Encode(unsigned first, unsigned end) const
+    {
+        for (unsigned row = first; row < end; ++row) {
+            unsigned char* dest = output + size_t(row) * output_pitch;
+            for (unsigned x = 0; x < width; x += 4) {
+                Pixel block[16];
+                // Repeat a partial logical block, including authored 2x2 mip tails.
+                for (unsigned j = 0; j < 4; ++j) {
+                    const size_t offset = size_t((row * 4 + j) % height) * input_pitch;
+                    const Pixel* source = reinterpret_cast<const Pixel*>(pixels + offset);
+                    for (unsigned i = 0; i < 4; ++i)
+                        block[j * 4 + i] = source[(x + i) % width];
+                }
+                native_source_bc::Encode(kind, block, dither, dest);
+                dest += BlockBytes(kind);
+            }
+        }
+    }
+};
+
+#if defined(_M_X64)
+struct BCParallelRows
+{
+    const BCBlockRows& image;
+    unsigned rows, lanes, owner_mxcsr;
+    LONG last_worker_lane;
+
+    void EncodeLane(unsigned lane) const
+    {
+        image.Encode(rows * lane / lanes, rows * (lane + 1) / lanes);
+    }
+
+    static void CALLBACK Run(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK)
+    {
+        BCParallelRows& work = *static_cast<BCParallelRows*>(context);
+        const unsigned lane = static_cast<unsigned>(InterlockedIncrement(&work.last_worker_lane));
+        // The x64 codec uses SSE floating point. Its rounding, denormal and
+        // exception modes must match the owner, even on a reused pool thread.
+        const unsigned previous_mxcsr = _mm_getcsr();
+        _mm_setcsr(work.owner_mxcsr);
+        work.EncodeLane(lane);
+        _mm_setcsr(previous_mxcsr);
+    }
+};
+
+bool TryEncodeParallel(const BCBlockRows& image, unsigned rows, unsigned requested_lanes)
+{
+    const unsigned blocks_per_lane = 4096;
+    const unsigned block_columns = (image.width + 3) / 4;
+    const unsigned lanes = (std::min)((std::min)(requested_lanes, 8u),
+        (std::min)(rows, rows * block_columns / blocks_per_lane));
+    if (lanes < 2) return false;
+
+    BCParallelRows slices = {image, rows, lanes, _mm_getcsr(), 0};
+    PTP_WORK work = CreateThreadpoolWork(BCParallelRows::Run, &slices, nullptr);
+    if (!work) return false;
+
+    for (unsigned lane = 1; lane < lanes; ++lane)
+        SubmitThreadpoolWork(work);
+    slices.EncodeLane(0);
+    WaitForThreadpoolWorkCallbacks(work, FALSE);
+    CloseThreadpoolWork(work);
+    return true;
+}
+#endif
+
+void EncodeRows(const void* pixels,size_t pitch,unsigned w,unsigned h,ImageFormat format,bool dither,ImageLevel& out,LoadMetrics* metrics,unsigned encode_lanes=1)
 {
     if(format==RGBA32F){
         Copied(metrics,std::uint64_t(w)*h*sizeof(Pixel));
@@ -93,14 +171,15 @@ void EncodeRows(const void* pixels,size_t pitch,unsigned w,unsigned h,ImageForma
     }
     unsigned kind=Kind(format);
     if(kind){
-        for(unsigned y=0;y<h;y+=4)for(unsigned x=0;x<w;x+=4){
-            Pixel block[16];
-            // The source surface codec repeats a partial logical block.
-            // Clamping its last row/column changes authored 2x2 mip tails.
-            for(unsigned j=0;j<4;++j)for(unsigned i=0;i<4;++i)
-                block[j*4+i]=reinterpret_cast<const Pixel*>(static_cast<const unsigned char*>(pixels)+size_t((y+j)%h)*pitch)[(x+i)%w];
-            native_source_bc::Encode(kind,block,dither,out.bytes.data()+(y/4)*out.row_pitch+(x/4)*BlockBytes(kind));
-        }
+        const BCBlockRows image = {static_cast<const unsigned char*>(pixels), pitch,
+            w, h, kind, dither, out.bytes.data(), out.row_pitch};
+        const unsigned rows = (h + 3) / 4;
+#if defined(_M_X64)
+        if (encode_lanes > 1 && TryEncodeParallel(image, rows, encode_lanes)) return;
+#else
+        (void)encode_lanes;
+#endif
+        image.Encode(0, rows);
         return;
     }
     for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x){
@@ -176,7 +255,7 @@ void ReduceDetailMip(std::vector<Pixel>& pixels, unsigned width, unsigned height
     pixels.resize(size_t(w)*h);
 }
 HRESULT Resample(ID3D11Device* device,ID3D11DeviceContext* context,const void* encoded,size_t bytes,
-    const native_texture_source::Plan& plan,ImageFormat format,std::vector<ImageLevel>& levels,std::string& error,LoadMetrics* metrics)
+    const native_texture_source::Plan& plan,ImageFormat format,std::vector<ImageLevel>& levels,std::string& error,LoadMetrics* metrics,unsigned encode_lanes)
 {
     static Loader loader;
     if(!loader.load){error="native source DDS resampler requires d3dx11_43.dll";return HRESULT_FROM_WIN32(ERROR_MOD_NOT_FOUND);}
@@ -207,12 +286,11 @@ HRESULT Resample(ID3D11Device* device,ID3D11DeviceContext* context,const void* e
         if(FAILED(hr)){error="native source DDS float readback failed";return hr;}
         const size_t row_bytes=size_t(layout.width)*(format==RGBA8?4:sizeof(Pixel));
         if(map.RowPitch<row_bytes){context->Unmap(resource.p,index);error="native source DDS readback row is truncated";return E_FAIL;}
-        // Output was allocated before Map. The block encoder does not allocate;
-        // no full-resolution float CPU duplicate is needed on Win32.
+        // All BC stripes read this mapping and finish before the owner's Unmap.
         if(format==RGBA8)Copied(metrics,std::uint64_t(levels[index].row_pitch)*layout.height);
         if(format==RGBA8)for(unsigned y=0;y<layout.height;++y)
             std::memcpy(levels[index].bytes.data()+size_t(y)*levels[index].row_pitch,static_cast<const unsigned char*>(map.pData)+size_t(y)*map.RowPitch,levels[index].row_pitch);
-        else EncodeRows(map.pData,map.RowPitch,layout.width,layout.height,format,true,levels[index],metrics);
+        else EncodeRows(map.pData,map.RowPitch,layout.width,layout.height,format,true,levels[index],metrics,encode_lanes);
         context->Unmap(resource.p,index);
     }
     return S_OK;
@@ -260,7 +338,7 @@ HRESULT NativeCompleteDetailMipsDX11(native_resource_data::Image& atlas, native_
 
 HRESULT NativeNormalizeSourceDDSDX11(ID3D11Device* device,ID3D11DeviceContext* context,
     const void* encoded,size_t bytes,native_resource_data::Image&& source,
-    const native_texture_source::Plan& plan,native_resource_data::Image& result,std::string& error,native_resource_data::LoadMetrics* metrics)
+    const native_texture_source::Plan& plan,native_resource_data::Image& result,std::string& error,native_resource_data::LoadMetrics* metrics,unsigned encode_lanes)
 {
     using namespace native_resource_data;
     if(!device||!context||!encoded||!bytes||source.width!=plan.file.width||source.height!=plan.file.height||
@@ -277,7 +355,7 @@ HRESULT NativeNormalizeSourceDDSDX11(ID3D11Device* device,ID3D11DeviceContext* c
             // The resampler reads the still-live encoded reader, not decoded mips.
             // Release those mips before allocating its output/readback resource.
             source=Image();source_payload.Set(0);
-            HRESULT hr=Resample(device,context,encoded,bytes,plan,format,initial.levels,error,metrics);if(FAILED(hr))return hr;
+            HRESULT hr=Resample(device,context,encoded,bytes,plan,format,initial.levels,error,metrics,encode_lanes);if(FAILED(hr))return hr;
         }else if(plan.initial.mips!=source_mips){
             for(unsigned face=0;face<source.faces;++face)for(unsigned mip=0;mip<plan.initial.mips;++mip){
                 initial.levels.push_back(std::move(source.levels[face*source_mips+mip]));

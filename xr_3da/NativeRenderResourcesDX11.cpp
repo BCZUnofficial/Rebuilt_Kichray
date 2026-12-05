@@ -4,6 +4,7 @@
 #include "NativeDeviceDX11.h"
 #include "NativeResourceDataDX11.h"
 #include "NativeDDSQueue.h"
+#include "../xrCore/xrCpuTasks.h"
 #include "../xrCore/xrLoadMetrics.h"
 #include "NativeTextureSourcePlan.h"
 #include "NativeTextureSourceNormalizeDX11.h"
@@ -80,6 +81,46 @@ unsigned TextureLOD(const std::string& name)
             if(strstr(name.c_str(),i->first.c_str())) return psTextureLOD<1?0:(psTextureLOD<3?1:2);
     }
     return psTextureLOD<2?0:(psTextureLOD<4?1:2);
+}
+unsigned DDSLoadEncodeLanes()
+{
+#ifdef _M_X64
+    // Honour the engine's serial mode. During a loading batch the regular
+    // workers can still be parsing other DDS while this mip is compressed.
+    if (!xr_cpu_tasks::BackgroundAvailable()) return 1;
+    DWORD_PTR affinity = 0, system = 0;
+    if (!GetProcessAffinityMask(GetCurrentProcess(), &affinity, &system)) return 1;
+    if (!affinity) {
+        // A process spanning processor groups may have no single process mask.
+        SYSTEM_INFO info = {};
+        GetSystemInfo(&info);
+        affinity = info.dwActiveProcessorMask;
+    }
+    unsigned available = 0;
+    while (affinity) {
+        affinity &= affinity - 1;
+        ++available;
+    }
+    // Keep headroom for DDS parsing and the driver. This is a ceiling for
+    // one large mip, including the render owner which also compresses rows.
+    const unsigned limit = (std::min)(8u, (std::max)(1u, available));
+    const char* token = Core.Params;
+    while (*token) {
+        token += strspn(token, " \t");
+        const size_t length = strcspn(token, " \t");
+        if (length == sizeof("-dds_load_lanes") - 1 && !strncmp(token, "-dds_load_lanes", length)) {
+            const char* value = token + length;
+            value += strspn(value, " \t");
+            if (*value >= '1' && *value <= '8' && (!value[1] || value[1]==' ' || value[1]=='\t'))
+                return (std::min)(limit, unsigned(*value - '0'));
+            break;
+        }
+        token += length;
+    }
+    return (std::min)(limit, (std::max)(1u, available / 2));
+#else
+    return 1;
+#endif
 }
 struct StateSpec
 {
@@ -176,6 +217,7 @@ struct NativeRenderResourcesDX11::Impl
     std::map<DDSKey,std::vector<NativeTextureDX11*>> dds_pending;
     std::map<DDSKey,std::vector<NativeTextureDX11*>> dds_completed;
     bool texture_batch=false;
+    unsigned dds_encode_lanes=1;
     bool dds_ready_first=true;
     std::uint64_t batch_ready_drains=0,batch_ordered_drains=0;
     std::uint64_t batch_id=0,batch_device=0,batch_wait_us=0,batch_duplicates=0,batch_direct=0,batch_owner=0,batch_references=0;
@@ -271,7 +313,7 @@ struct NativeRenderResourcesDX11::Impl
         HRESULT normalized;
         {xr_load_metrics::Scope phase(xr_load_metrics::DdsNormalize);
          normalized=NativeNormalizeSourceDDSDX11(device.device,device.context,
-            encoded,encoded_size,std::move(source),plan,t.image,error,metrics);}
+            encoded,encoded_size,std::move(source),plan,t.image,error,metrics,texture_batch ? dds_encode_lanes : 1);}
         t.CpuPayload(nr::PayloadBytes(t.image));
         if(FAILED(normalized)){Fail("source DDS normalization: "+error+": "+path);return false;}
         if(t.image.width!=plan.final.width||t.image.height!=plan.final.height||
@@ -367,6 +409,7 @@ struct NativeRenderResourcesDX11::Impl
             batch_id,reason,stats.submitted,stats.taken,batch_owner,batch_duplicates,batch_references,batch_direct,stats.busy,stats.oversized,
             stats.cancelled,stats.reserved_bytes,stats.peak_reserved_bytes,static_cast<std::uint64_t>(dds_budget),batch_wait_us,stats.parse_us,
             batch_ready_drains,batch_ordered_drains);
+        Msg("* DDS load encode_lanes=%u",dds_encode_lanes);
     }
     void CancelTextureBatch(bool device=false)
     {
@@ -384,6 +427,7 @@ struct NativeRenderResourcesDX11::Impl
         CheckGeneration();
         dds_queue.reset(new native_dds::Queue(dds_budget,xr_load_metrics::Enabled()));
         texture_batch=true;batch_device=View().device_generation;++batch_id;
+        dds_encode_lanes=DDSLoadEncodeLanes();
         dds_ready_first=strstr(Core.Params,"-dds_ordered_drain")==nullptr;
         batch_ready_drains=batch_ordered_drains=0;
         batch_wait_us=batch_duplicates=batch_direct=batch_owner=batch_references=0;
